@@ -4,7 +4,10 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "cypress run --spec \"cypress/e2e/[3-9]-orangehrm-*.cy.js,cypress/e2e/1[0-2]-orangehrm-*.cy.js\"",
+    "test:positif": "cypress run --spec \"cypress/e2e/[3-7]-orangehrm-*.cy.js\"",
+    "test:negatif": "cypress run --spec \"cypress/e2e/[89]-orangehrm-*.cy.js,cypress/e2e/1[0-2]-orangehrm-*.cy.js\"",
+    "cy:open": "cypress open"
   },
   "keywords": [],
   "author": "",

@@ -5,7 +5,7 @@ describe('OrangeHRM - Create Employee Testing', () => {
   const employee = {
     firstName: 'SQA',
     middleName: 'Automation',
-    lastName: 'Kelompok10',
+    lastName: 'Kelompok1',
   };
 
   // Employee ID unik, maksimal 10 karakter

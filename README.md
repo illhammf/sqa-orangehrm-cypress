@@ -339,23 +339,36 @@ sqa-orangehrm-cypress/
 │
 ├── cypress/
 │   │
-│   └── e2e/
-│       │
-│       ├── 1-getting-started/
-│       │
-│       ├── 2-advanced-examples/
-│       │
-│       ├── 3-orangehrm-login.cy.js
-│       │
-│       ├── 4-orangehrm-create.cy.js
-│       │
-│       ├── 5-orangehrm-read.cy.js
-│       │
-│       ├── 6-orangehrm-update.cy.js
-│       │
-│       └── 7-orangehrm-delete.cy.js
+│   ├── e2e/
+│   │   │
+│   │   ├── 1-getting-started/
+│   │   │
+│   │   ├── 2-advanced-examples/
+│   │   │
+│   │   ├── 3-orangehrm-login.cy.js
+│   │   │
+│   │   ├── 4-orangehrm-create.cy.js
+│   │   │
+│   │   ├── 5-orangehrm-read.cy.js
+│   │   │
+│   │   ├── 6-orangehrm-update.cy.js
+│   │   │
+│   │   ├── 7-orangehrm-delete.cy.js
+│   │   │
+│   │   ├── 8-orangehrm-login-negative.cy.js
+│   │   ├── 9-orangehrm-create-negative.cy.js
+│   │   ├── 10-orangehrm-read-negative.cy.js
+│   │   ├── 11-orangehrm-update-negative.cy.js
+│   │   └── 12-orangehrm-delete-negative.cy.js
+│   │
+│   └── support/
+│       ├── commands.js
+│       ├── e2e.js
+│       └── utils.js
 │
 ├── docs/
+│   │
+│   ├── laporan-hasil-pengujian.md
 │   │
 │   └── screenshots/
 │       │
@@ -386,6 +399,10 @@ sqa-orangehrm-cypress/
 | `5-orangehrm-read.cy.js` | Pengujian pencarian karyawan |
 | `6-orangehrm-update.cy.js` | Pengujian perubahan informasi karyawan |
 | `7-orangehrm-delete.cy.js` | Pengujian penghapusan karyawan |
+| `8-` s.d. `12-orangehrm-*-negative.cy.js` | Pengujian negatif & kasus tepi (input salah, data aneh, alur tidak biasa) untuk Login dan CRUD |
+| `support/commands.js` | Custom command: `cy.login()`, membuat/menghapus data karyawan lewat API, mencari pesan error field |
+| `support/utils.js` | Fungsi bantu, mis. pembuat Employee ID unik |
+| `docs/laporan-hasil-pengujian.md` | Workflow pengujian, status setiap test case, temuan bug beserta Severity dan Priority |
 | `docs/screenshots/` | Menyimpan bukti visual pengujian |
 | `cypress.config.js` | Konfigurasi Cypress |
 | `package.json` | Informasi proyek dan dependency |
@@ -484,7 +501,15 @@ Untuk menjalankan seluruh file pengujian melalui terminal, gunakan:
 npx cypress run
 ```
 
-Perintah tersebut akan menjalankan seluruh file spec yang terdeteksi berdasarkan konfigurasi Cypress.
+Perintah tersebut akan menjalankan seluruh file spec yang terdeteksi berdasarkan konfigurasi Cypress, termasuk contoh bawaan Cypress di folder `1-getting-started/` dan `2-advanced-examples/`.
+
+Untuk menjalankan tes OrangeHRM saja, gunakan perintah yang sudah disiapkan di `package.json`:
+
+```bash
+npm test               # semua tes OrangeHRM (positif + negatif, file 3–12)
+npm run test:positif   # hanya tes positif (file 3–7)
+npm run test:negatif   # hanya tes negatif (file 8–12)
+```
 
 Untuk menjalankan satu file pengujian tertentu:
 
@@ -958,6 +983,8 @@ Berdasarkan hasil yang diperoleh melalui Cypress Runner, setiap skenario dievalu
 Hasil evaluasi akhir harus mengikuti status pengujian yang benar-benar ditampilkan oleh Cypress Runner.
 
 Dengan demikian, hasil pengujian tidak hanya didasarkan pada keberhasilan menjalankan perintah, tetapi juga pada keberhasilan seluruh proses verifikasi.
+
+Rekap lengkap hasil eksekusi (positif dan negatif), daftar bug yang ditemukan, serta penjelasan Severity dan Priority tersedia di [docs/laporan-hasil-pengujian.md](docs/laporan-hasil-pengujian.md).
 
 ---
 

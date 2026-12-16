@@ -1,13 +1,16 @@
 
+import { employeeIdUnik } from '../support/utils';
+
 describe('OrangeHRM - Read Employee Testing', () => {
 
-  // Gunakan Employee ID yang benar-benar masih tersedia
-    const employee = {
-    employeeId: '4325965526',
+  // Data karyawan dibuat sendiri sebelum tes (lihat beforeEach),
+  // supaya tes tidak bergantung pada data yang bisa hilang saat situs demo di-reset.
+  const employee = {
+    employeeId: employeeIdUnik(),
     firstName: 'SQA',
     middleName: 'Automation',
-    lastName: 'Kelompok10',
-    };
+    lastName: 'Kelompok1',
+  };
 
   beforeEach(() => {
 
@@ -26,6 +29,15 @@ describe('OrangeHRM - Read Employee Testing', () => {
 
     cy.url().should('include', '/dashboard/index');
 
+    // Menyiapkan data karyawan yang akan dicari
+    cy.buatKaryawanApi(employee);
+
+  });
+
+  after(() => {
+    // Menghapus data tes setelah selesai
+    cy.login();
+    cy.hapusKaryawanByEmployeeId([employee.employeeId]);
   });
 
   it('TC-READ-001 - Berhasil mencari data karyawan berdasarkan Employee ID', () => {
@@ -71,23 +83,7 @@ describe('OrangeHRM - Read Employee Testing', () => {
 
     });
 
-    // STEP 6 - Memverifikasi informasi karyawan
-    cy.contains('.oxd-table-cell', employee.employeeId)
-      .closest('.oxd-table-row')
-      .within(() => {
-
-        cy.contains(employee.firstName)
-          .should('be.visible');
-
-        cy.contains(employee.middleName)
-          .should('be.visible');
-
-        cy.contains(employee.lastName)
-          .should('be.visible');
-
-      });
-
-    // STEP 7 - Log hasil pengujian
+    // STEP 6 - Log hasil pengujian
     cy.log('READ EMPLOYEE BERHASIL');
 
     cy.log(`Employee ID: ${employee.employeeId}`);

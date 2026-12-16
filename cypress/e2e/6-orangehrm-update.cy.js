@@ -1,8 +1,15 @@
 
+import { employeeIdUnik } from '../support/utils';
+
 describe('OrangeHRM - Update Employee Testing', () => {
 
+  // Data karyawan dibuat sendiri sebelum tes (lihat beforeEach),
+  // supaya tes tidak bergantung pada data yang bisa hilang saat situs demo di-reset.
   const employee = {
-    employeeId: '4325965526', // Ganti dengan Employee ID yang valid
+    employeeId: employeeIdUnik(),
+    firstName: 'SQA',
+    middleName: 'Automation',
+    lastName: 'Kelompok1',
     newMiddleName: 'AutomationUpdated',
   };
 
@@ -17,6 +24,15 @@ describe('OrangeHRM - Update Employee Testing', () => {
 
     cy.url().should('include', '/dashboard/index');
 
+    // Menyiapkan data karyawan yang akan diubah
+    cy.buatKaryawanApi(employee);
+
+  });
+
+  after(() => {
+    // Menghapus data tes setelah selesai
+    cy.login();
+    cy.hapusKaryawanByEmployeeId([employee.employeeId]);
   });
 
   it('TC-UPDATE-001 - Berhasil memperbarui data karyawan', () => {
