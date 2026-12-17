@@ -1,3 +1,4 @@
+import { employeeIdUnik } from '../support/utils';
 
 describe('OrangeHRM - Delete Employee Testing', () => {
 
@@ -8,8 +9,8 @@ describe('OrangeHRM - Delete Employee Testing', () => {
     lastName: 'Testing'
   };
 
-  // Employee ID unik setiap pengujian
-  const employeeId = String(Date.now()).slice(-10);
+  // Employee ID unik setiap pengujian, maksimal 10 karakter
+  const employeeId = employeeIdUnik();
 
   beforeEach(() => {
 
@@ -27,6 +28,14 @@ describe('OrangeHRM - Delete Employee Testing', () => {
 
     cy.url().should('include', '/dashboard/index');
 
+  });
+
+  // Jaring pengaman: kalau tes gagal sebelum langkah hapus lewat UI,
+  // karyawan uji tetap dihapus supaya tidak tertinggal di situs demo.
+  // Kalau tes berhasil, karyawannya sudah terhapus dan perintah ini tidak menghapus apa pun.
+  after(() => {
+    cy.login();
+    cy.hapusKaryawanByEmployeeId([employeeId]);
   });
 
   it('TC-DELETE-001 - Berhasil menghapus data karyawan', () => {

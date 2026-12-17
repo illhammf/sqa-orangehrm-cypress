@@ -866,7 +866,7 @@ Pastikan browser Edge sudah terinstal dan dikenali oleh Cypress.
 
 ## 10.3 Menjalankan Pengujian Berdasarkan Urutan CRUD
 
-Setiap file tes bersifat **mandiri**. Tes yang membutuhkan data karyawan membuat karyawan ujinya sendiri, lalu menghapusnya kembali setelah selesai. Sebagian besar memakai API (`employeeIdUnik()` dan `cy.buatKaryawanApi()`, dibersihkan di `after()`), sedangkan tes Delete membuat karyawannya lewat form Add Employee di dalam tes itu sendiri. Karena itu, setiap file dapat dijalankan sendiri-sendiri dan dalam urutan apa pun.
+Setiap file tes bersifat **mandiri**. Tes yang membutuhkan data karyawan membuat karyawan ujinya sendiri dengan Employee ID dari `employeeIdUnik()`, lalu menghapusnya kembali di `after()`. Tes Read, Update, dan tes negatif CRUD menyiapkan karyawan lewat API (`cy.buatKaryawanApi()`), sedangkan tes Create dan Delete membuatnya lewat form Add Employee karena form itu bagian dari yang diuji. Karena itu, setiap file dapat dijalankan sendiri-sendiri dan dalam urutan apa pun.
 
 Urutan berikut hanya dipakai untuk **memudahkan penjelasan** alur CRUD, misalnya saat presentasi, dan **bukan syarat** agar tes berhasil:
 

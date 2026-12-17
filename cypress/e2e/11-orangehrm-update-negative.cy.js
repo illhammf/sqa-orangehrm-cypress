@@ -131,7 +131,20 @@ describe('OrangeHRM - Update Employee Negative Testing', () => {
     // tetapi tidak termasuk 50 data pertama yang dimuat halaman.
     const idLain = employeeIdUnik();
     idDipakai.push(idLain);
-    cy.buatKaryawanApi({ firstName: 'Pemilik', lastName: 'IdBaru', employeeId: idLain });
+    // Halaman edit hanya memuat 50 karyawan pertama, diurutkan berdasarkan nama belakang.
+    // Nama belakang diawali "Zzz" supaya karyawan ini berada di urutan akhir dan
+    // tidak ikut dimuat, selama situs demo berisi lebih dari 50 karyawan.
+    cy.buatKaryawanApi({ firstName: 'Pemilik', lastName: 'ZzzIdBaru', employeeId: idLain });
+
+    // Prasyarat: pemilik ID tidak termasuk daftar yang dimuat halaman edit.
+    // Kalau situs demo baru di-reset (50 karyawan atau kurang), prasyarat ini tidak
+    // terpenuhi dan tes berhenti di sini. Hasilnya dicatat Blocked, bukan PASS palsu.
+    cy.request('/web/index.php/api/v2/pim/employees').then((res) => {
+      const idDimuat = res.body.data.map((emp) => emp.employeeId);
+      expect(idDimuat, 'PRASYARAT: pemilik ID tidak termasuk 50 karyawan yang dimuat halaman edit')
+        .not.to.include(idLain);
+    });
+
     bukaPersonalDetails();
 
     cy.inputEmployeeId().clear().type(idLain);

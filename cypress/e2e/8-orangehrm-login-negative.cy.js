@@ -107,8 +107,14 @@ describe('OrangeHRM - Login Negative Testing', () => {
   it('TC-LOGIN-N08 - Setelah 5x password salah, login berikutnya harus diblokir sementara', () => {
     abaikanErrorJsAplikasi();
 
-    // 5x percobaan password salah (simulasi orang menebak password)
+    // 5x percobaan password salah (simulasi orang menebak password).
+    // Setiap percobaan dimulai dari halaman login yang baru dibuka dan tanpa alert,
+    // supaya alert "Invalid credentials" yang dicek benar-benar milik percobaan itu,
+    // bukan sisa percobaan sebelumnya. Tanpa ini, tes bisa mengetik saat halaman
+    // masih dimuat ulang (race condition, lihat Kendala di laporan).
     for (let i = 1; i <= 5; i++) {
+      cy.visit(halamanLogin);
+      cy.get('.oxd-alert-content-text').should('not.exist');
       isiLogin('Admin', `tebakan${i}`);
       cy.contains('.oxd-alert-content-text', 'Invalid credentials').should('be.visible');
     }

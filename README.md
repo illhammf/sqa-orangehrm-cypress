@@ -85,12 +85,13 @@ Aplikasi yang digunakan sebagai objek pengujian adalah OrangeHRM Open Source Dem
 | Keterangan | Informasi |
 |---|---|
 | Nama Aplikasi | OrangeHRM |
+| Versi Aplikasi | OrangeHRM OS 5.9.1 (dicek dari footer halaman login pada 17 Desember 2026) |
 | Jenis Aplikasi | Web-Based Human Resource Management System |
 | Modul Pengujian | Personnel Information Management (PIM) |
 | Pendekatan Pengujian | End-to-End Testing |
 | Framework | Cypress |
 | Bahasa Pemrograman | JavaScript |
-| Browser | Microsoft Edge untuk mode interaktif (Cypress Runner); Electron *headless* untuk hasil run 16 Desember 2026 |
+| Browser | Microsoft Edge 159, untuk mode interaktif (Cypress Runner) dan mode *headless* pada hasil run 17 Desember 2026 |
 | Lingkungan Pengujian | OrangeHRM Open Source Demo |
 
 **URL aplikasi:**
@@ -880,7 +881,7 @@ Memastikan sistem dapat menghapus data karyawan setelah pengguna memberikan konf
 
 1. Login ke OrangeHRM.
 2. Membuat data karyawan khusus untuk pengujian DELETE.
-3. Menghasilkan Employee ID unik menggunakan `Date.now()` atau mekanisme unik lainnya.
+3. Menghasilkan Employee ID unik menggunakan `employeeIdUnik()`.
 4. Menyimpan data karyawan.
 5. Membuka halaman Employee List.
 6. Mencari karyawan berdasarkan Employee ID.
@@ -889,21 +890,34 @@ Memastikan sistem dapat menghapus data karyawan setelah pengguna memberikan konf
 9. Memastikan dialog konfirmasi muncul.
 10. Menekan tombol Yes, Delete.
 11. Memastikan data karyawan tidak lagi ditemukan.
+12. Setelah tes selesai, `after()` menghapus karyawan uji kalau masih tersisa, misalnya karena tes gagal sebelum langkah hapus.
 
 **Implementasi Utama:**
 
 ```javascript
+// Employee ID unik setiap pengujian, maksimal 10 karakter
+const employeeId = employeeIdUnik();
+
+// Jaring pengaman: menghapus karyawan uji kalau tes gagal sebelum langkah hapus
+after(() => {
+  cy.login();
+  cy.hapusKaryawanByEmployeeId([employeeId]);
+});
+
+// Di dalam TC-DELETE-001, setelah karyawan dibuat dan ditemukan
 cy.contains('.oxd-table-row', employeeId)
   .within(() => {
 
+    // Klik tombol Delete pada baris karyawan
     cy.get('button')
       .last()
       .click();
 
   });
 
-cy.contains('Are you Sure?')
-  .should('be.visible');
+cy.contains('Are you Sure?', {
+  timeout: 10000
+}).should('be.visible');
 
 cy.contains('button', 'Yes, Delete')
   .should('be.visible')
@@ -924,6 +938,7 @@ cy.contains('.oxd-table-cell', employeeId, {
 - `cy.contains('button', 'Yes, Delete')` mencari tombol konfirmasi.
 - `click()` menjalankan penghapusan.
 - `should('not.exist')` memastikan Employee ID sudah tidak ditemukan pada tabel.
+- `after()` berjalan setelah tes selesai. Kalau tes berhasil, karyawannya sudah terhapus lewat UI dan perintah ini tidak menghapus apa pun. Kalau tes gagal di tengah jalan, perintah ini mencegah karyawan uji tertinggal di situs demo.
 
 **Hasil yang Diharapkan:**
 
@@ -931,9 +946,11 @@ Data karyawan berhasil dihapus dan Employee ID tidak lagi ditemukan pada Employe
 
 **Catatan Penting:**
 
-Pengujian DELETE membuat data karyawan sendiri sebelum melakukan penghapusan.
+Pengujian DELETE membuat data karyawan sendiri lewat form Add Employee sebelum melakukan penghapusan, dengan Employee ID dari `employeeIdUnik()`.
 
 Pendekatan ini digunakan agar pengujian tidak bergantung pada data dari proses CREATE sebelumnya.
+
+Penghapusan yang diuji tetap dilakukan lewat antarmuka (UI). API hanya dipakai di `after()` untuk membersihkan data kalau tes gagal.
 
 Selain itu, verifikasi dilakukan berdasarkan kondisi akhir data, bukan hanya berdasarkan keberhasilan menekan tombol Delete.
 
@@ -1011,7 +1028,7 @@ Hasil pengujian digunakan untuk mengetahui apakah setiap fungsi aplikasi telah b
 
 ### 10.1 Rekapitulasi Test Case
 
-**Tanggal run:** 16 Desember 2026, dengan Cypress 16.2.1 dan browser Electron (*headless*).
+**Tanggal run:** 17 Desember 2026, dengan Cypress 16.2.1, browser Microsoft Edge 159 (*headless*, dengan rekaman video), dan OrangeHRM OS 5.9.1. Setiap file dijalankan sebagai proses terpisah, karena Cypress crash saat berpindah file di Edge (lihat bagian 7.2 laporan).
 
 Rincian setiap test case ada di [docs/laporan-hasil-pengujian.md](docs/laporan-hasil-pengujian.md), yang menjadi sumber utama status pengujian.
 
@@ -1129,7 +1146,7 @@ Perintah tersebut memastikan kolom Middle Name memiliki nilai yang sesuai dengan
 
 **Negative testing** memakai input salah, data aneh, dan alur yang tidak biasa, misalnya kolom wajib dikosongkan, nama melebihi batas karakter, Employee ID ganda, tanggal lahir di masa depan, input XSS atau SQL Injection sederhana, dan akses halaman tanpa login. Tujuannya memastikan aplikasi menolak atau menangani kondisi tersebut dengan benar. Di proyek ini ada 28 tes negatif (file 8–12).
 
-Setiap tes negatif ditulis berdasarkan perilaku yang **seharusnya**. Jadi kalau aplikasi menerima sesuatu yang seharusnya ditolak, tesnya FAIL (merah), dan kegagalan itu dicatat sebagai bug beserta Severity dan Priority-nya. Hasil run 16 Desember 2026 menemukan 5 bug dengan cara ini (lihat bagian 10.1).
+Setiap tes negatif ditulis berdasarkan perilaku yang **seharusnya**. Jadi kalau aplikasi menerima sesuatu yang seharusnya ditolak, tesnya FAIL (merah), dan kegagalan itu dicatat sebagai bug beserta Severity dan Priority-nya. Hasil run 17 Desember 2026 mengonfirmasi 5 bug dengan cara ini (lihat bagian 10.1).
 
 ### 11.6 Regression Testing
 
@@ -1149,7 +1166,7 @@ Berikut beberapa kendala dan solusi yang diterapkan:
 |---|---|
 | Cypress tidak menemukan elemen halaman | Memeriksa struktur HTML dan menyesuaikan selector |
 | Terjadi timeout saat menunggu elemen | Memastikan halaman telah dimuat dan menggunakan timeout yang sesuai |
-| Employee ID tidak ditemukan | Employee ID tidak lagi ditulis tetap di kode, karena situs demo rutin di-reset. Tes Read, Update, dan tes negatif CRUD (file 9–12) membuat karyawan ujinya sendiri lewat API dengan `employeeIdUnik()`, lalu menghapusnya di `after()` |
+| Employee ID tidak ditemukan | Employee ID tidak lagi ditulis tetap di kode, karena situs demo rutin di-reset. Semua tes yang membuat karyawan memakai `employeeIdUnik()` dan menghapus karyawan ujinya di `after()`. Tes Read, Update, dan tes negatif CRUD (file 9–12) menyiapkan karyawan lewat API, sedangkan tes Create dan Delete membuatnya lewat form Add Employee karena form itu bagian dari yang diuji |
 | Dialog konfirmasi tidak ditemukan | Menggunakan pencarian berdasarkan teks dialog yang tampil |
 | Data sudah terhapus pada pengujian sebelumnya | Membuat data khusus untuk pengujian DELETE |
 | Nilai setelah UPDATE tidak sesuai | Memeriksa nilai awal, nilai baru, dan hasil penyimpanan |

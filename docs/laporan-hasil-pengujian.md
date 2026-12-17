@@ -4,11 +4,11 @@ Dokumen ini mencatat **alur kerja pengujian**, **status setiap test case**, dan 
 
 | Informasi | Keterangan |
 |---|---|
-| Aplikasi yang diuji | OrangeHRM OS 5.9.1 (situs demo publik `opensource-demo.orangehrmlive.com`) |
+| Aplikasi yang diuji | OrangeHRM OS 5.9.1 (situs demo publik `opensource-demo.orangehrmlive.com`; versi dicek dari footer halaman login pada 17 Desember 2026) |
 | Modul | Login dan PIM (Create, Read, Update, Delete data karyawan) |
-| Tools | Cypress 16.2.1, browser Electron (headless), Node.js 24 |
-| Tanggal eksekusi | 16 Desember 2026 |
-| Sumber hasil | Eksekusi terakhir setiap file tes (file 11 dan 12 dijalankan ulang terpisah, lihat bagian 7) |
+| Tools | Cypress 16.2.1, browser Microsoft Edge 159 (headless) dengan rekaman video, Node.js 24 |
+| Tanggal eksekusi | 17 Desember 2026 (run sebelumnya: 16 Desember 2026 dengan Electron, lihat bagian 7.1) |
+| Sumber hasil | Setiap file dijalankan sebagai proses Cypress terpisah di Edge, karena Cypress crash saat berpindah file dalam satu proses (lihat bagian 7.2). File 3–7, 9, 10, dan 12: run pukul 09.39–09.52 WIB. File 8 dan 11: dijalankan ulang pukul 20.14–20.23 WIB setelah perbaikan kode tes, masing-masing dua kali dengan hasil yang sama. |
 | Kelompok | Kelompok 1 – Software Quality Assurance (CR001) |
 
 ---
@@ -26,7 +26,8 @@ Dokumen ini mencatat **alur kerja pengujian**, **status setiap test case**, dan 
 - **Fungsi utama berjalan baik.** Semua alur normal (Login, Create, Read, Update, Delete) lulus.
 - **Perlindungan dasar sudah ada.** Input wajib, batas panjang karakter, ID ganda saat membuat karyawan, XSS, SQL Injection, dan akses tanpa login semuanya ditangani dengan benar.
 - **Ditemukan 5 bug:** 2 High, 1 Medium, dan 2 Low. Kelemahan terbesarnya ada di **keamanan login** (tidak ada pembatasan percobaan login) dan **keutuhan data** (Employee ID bisa ganda, tanggal lahir di masa depan diterima).
-- Semua tes sudah **Executed**. Satu tes (TC-UPDATE-N03) sempat **Blocked** karena koneksi internet turun ke ±3,5 KB/s, lalu dijalankan ulang setelah koneksi membaik.
+- Semua tes sudah **Executed** pada run 17 Desember 2026. Di run ini, dua tes (TC-LOGIN-N08 dan TC-UPDATE-N06) sempat **PASS palsu** karena kelemahan kode tesnya, bukan karena bug-nya hilang. Keduanya sudah diperbaiki dan sekarang konsisten FAIL karena bug (lihat bagian 7.2).
+- Pada run 16 Desember 2026, satu tes (TC-UPDATE-N03) sempat **Blocked** karena koneksi internet turun ke ±3,5 KB/s, lalu dijalankan ulang setelah koneksi membaik.
 
 ---
 
@@ -112,6 +113,8 @@ Karena **parah belum tentu mendesak, dan mendesak belum tentu parah**. Contohnya
 
 ## 4. Hasil Setiap Test Case
 
+Hasil di bawah berasal dari run 17 Desember 2026 (Microsoft Edge 159, OrangeHRM OS 5.9.1).
+
 Keterangan kolom: **Eksekusi** = status eksekusi, **Hasil** = PASS/FAIL. Severity dan Priority hanya diisi untuk tes yang FAIL (bug).
 
 ### 4.1 Tes Positif (alur normal)
@@ -168,7 +171,7 @@ Keterangan kolom: **Eksekusi** = status eksekusi, **Hasil** = PASS/FAIL. Severit
 | TC-UPDATE-N03 | Ganti Employee ID ke ID karyawan lain yang termasuk 50 data pertama | "Employee Id already exists" | Sesuai | Executed | ✅ PASS | – | – |
 | TC-UPDATE-N04 | Tanggal lahir 15-01-2099 | Ditolak | **Tersimpan (server menjawab 200)** | Executed | ❌ FAIL | **Medium** | **P2** |
 | TC-UPDATE-N05 | Ubah data, pindah halaman tanpa Save | Data tidak berubah | Sesuai | Executed | ✅ PASS | – | – |
-| TC-UPDATE-N06 | Ganti Employee ID ke ID karyawan yang baru dibuat (di luar 50 data pertama) | Ditolak, ID tetap unik | **Tersimpan, 2 karyawan memakai ID yang sama** | Executed | ❌ FAIL | **High** | **P1** |
+| TC-UPDATE-N06 | Ganti Employee ID ke ID karyawan yang baru dibuat (nama belakang `ZzzIdBaru`, dipastikan lewat API berada di luar 50 data pertama) | Ditolak, ID tetap unik | **Tersimpan, 2 karyawan memakai ID yang sama** | Executed | ❌ FAIL | **High** | **P1** |
 
 ### 4.6 Delete – Negatif (Delete Tester: Saelendra Farell Syahbana) · file `12-orangehrm-delete-negative.cy.js`
 
@@ -190,7 +193,7 @@ Diurutkan dari yang paling parah.
 | Test case | TC-LOGIN-N08 |
 | Langkah | 1) Login sebagai `Admin` dengan password salah 5 kali berturut-turut. 2) Login dengan password benar. |
 | Seharusnya | Setelah beberapa kali gagal, akun dikunci sementara, atau muncul CAPTCHA/peringatan (rekomendasi OWASP). |
-| Kenyataan | Tidak ada pembatasan sama sekali. Percobaan ke-6 langsung masuk ke Dashboard. |
+| Kenyataan | Tidak ada pembatasan sama sekali. Percobaan ke-6 langsung masuk ke Dashboard. Dikonfirmasi ulang 17 Desember 2026 di Edge (screenshot kegagalan menampilkan Dashboard yang terbuka) dan lewat request langsung ke server (percobaan ke-6 diarahkan ke `/dashboard/index`). |
 | Dampak | Orang jahat bisa menebak password Admin terus-menerus dengan program otomatis. Kalau berhasil, seluruh data karyawan bisa diakses. |
 | Kenapa P1 | Menyangkut akun Admin dan keamanan seluruh data. |
 | Saran perbaikan | Kunci akun sementara (misalnya 15 menit) setelah 5x gagal, atau tambahkan CAPTCHA. |
@@ -202,8 +205,8 @@ Diurutkan dari yang paling parah.
 | Test case | TC-UPDATE-N06 (pembanding: TC-UPDATE-N03 dan TC-CREATE-N08 lulus) |
 | Langkah | 1) Buat karyawan A dengan Employee ID `X`. 2) Buka halaman edit (Personal Details) karyawan B. 3) Ganti Employee ID karyawan B menjadi `X`, lalu Save. |
 | Seharusnya | Ditolak dengan pesan "Employee Id already exists". |
-| Kenyataan | Tersimpan (server menjawab 200). **Dua karyawan memiliki Employee ID yang sama.** Diverifikasi lewat API: ada 2 pemilik untuk ID yang sama. |
-| Penyebab | Halaman edit hanya memuat **50 karyawan pertama** (`GET /api/v2/pim/employees`, saat diuji: 50 dari 181) dan mengecek ID ganda hanya terhadap 50 data itu, di browser. Server **tidak mengecek ulang** saat menyimpan perubahan. Jadi ID milik karyawan ke-51 dan seterusnya lolos. Bandingkan: <br>• ID milik salah satu dari 50 karyawan itu → ditolak dengan benar (TC-UPDATE-N03 PASS). <br>• **Add Employee** → server tetap menolak ID ganda (TC-CREATE-N08 PASS). |
+| Kenyataan | Tersimpan (server menjawab 200). **Dua karyawan memiliki Employee ID yang sama.** Diverifikasi lewat API: ada 2 pemilik untuk ID yang sama. Dikonfirmasi ulang 17 Desember 2026: request `PUT /api/v2/pim/employees/{empNumber}/personal-details` dengan ID milik karyawan lain dijawab 200, dan ID itu lalu dimiliki 2 karyawan. |
+| Penyebab | Halaman edit hanya memuat **50 karyawan pertama**, diurutkan berdasarkan nama belakang (`GET /api/v2/pim/employees`; saat diuji: 50 dari 181 pada 16 Desember, 50 dari 146 pada 17 Desember), dan mengecek ID ganda hanya terhadap 50 data itu, di browser. Server **tidak mengecek ulang** saat menyimpan perubahan. Jadi ID milik karyawan ke-51 dan seterusnya lolos. Bandingkan: <br>• ID milik salah satu dari 50 karyawan itu → ditolak dengan benar (TC-UPDATE-N03 PASS). <br>• **Add Employee** → server tetap menolak ID ganda (TC-CREATE-N08 PASS). |
 | Dampak | Employee ID seharusnya unik. Kalau ganda, pencarian, laporan, dan proses lain (gaji, cuti) bisa tertukar antar karyawan. Terjadi di perusahaan mana pun yang punya lebih dari 50 karyawan. |
 | Kenapa P1 | Mudah terjadi dalam pemakaian normal, tanpa perlu niat jahat, dan merusak data inti. |
 | Saran perbaikan | Server wajib mengecek keunikan Employee ID setiap kali data diubah, sama seperti saat membuat karyawan baru. |
@@ -252,13 +255,15 @@ Hal-hal ini terlihat selama pengujian tetapi tidak diuji secara khusus, jadi tid
 | OBS-02 | Saat logout ketika widget Dashboard masih memuat, aplikasi melempar error JavaScript yang tidak tertangani (`Cannot read properties of undefined (reading 'response')`). Pengguna tidak melihatnya, tapi ini tanda penanganan error yang kurang rapi. | Low |
 | OBS-03 | Saat koneksi lambat, Dashboard sempat menampilkan beberapa toast "Unexpected Error!" sekaligus tanpa penjelasan. Terlihat sekali, belum bisa diulang secara pasti. | Low |
 | OBS-04 | Server mengirim file JavaScript ±3 MB **tanpa kompresi** (gzip) dan tanpa aturan cache. Pada koneksi lambat, halaman pertama bisa butuh beberapa menit. *(Performance testing di luar ruang lingkup.)* | Low |
-| OBS-05 | Situs demo dipakai bersama banyak orang dan rutin di-reset. Selama pengujian, nama tampilan Admin dan warna tema sempat diubah orang lain, dan jumlah karyawan terus berubah (sekitar 150–260). Karena itu semua tes membuat datanya sendiri dan menghapusnya lagi setelah selesai. | Catatan lingkungan |
+| OBS-05 | Situs demo dipakai bersama banyak orang dan rutin di-reset. Selama pengujian, nama tampilan Admin dan warna tema sempat diubah orang lain, dan jumlah karyawan terus berubah (sekitar 140–260; 146 pada 17 Desember 2026). Karena itu semua tes membuat datanya sendiri dan menghapusnya lagi setelah selesai. | Catatan lingkungan |
 
 ---
 
 ## 7. Kendala Selama Pengujian: FAIL Tidak Selalu Berarti Bug
 
-Pelajaran terpenting dari proses ini: **setiap tes merah harus dianalisis dulu sebelum disebut bug.**
+Pelajaran terpenting dari proses ini: **setiap tes merah harus dianalisis dulu sebelum disebut bug.** Hal yang sama berlaku untuk tes yang tiba-tiba hijau: hijau belum tentu berarti bug-nya sudah hilang.
+
+### 7.1 Run 16 Desember 2026 (Electron)
 
 | Kejadian | Penyebab sebenarnya | Penanganan |
 |---|---|---|
@@ -268,6 +273,14 @@ Pelajaran terpenting dari proses ini: **setiap tes merah harus dianalisis dulu s
 | TC-READ-N03 awalnya FAIL | Tes mengharapkan tulisan "No Records Found", padahal server menolak dengan 422 (aman, tidak ada data bocor). | Dipecah: N03 mengecek keamanan langsung di respons server (PASS), N04 mengecek pesan ke pengguna. **Bukan celah SQL Injection.** |
 | TC-LOGIN-N06 awalnya FAIL | Error JavaScript milik aplikasi (OBS-02) menghentikan tes sebelum pengecekan utama. | Error aplikasi dicatat sebagai observasi, lalu diabaikan di tes itu supaya pengecekan utamanya tetap jalan. Hasilnya PASS. |
 | Browser Cypress crash di tengah run (file 12) | Gangguan pada alat uji ("CRI connection closed"). | File 12 dijalankan ulang terpisah, hasilnya PASS. |
+
+### 7.2 Run 17 Desember 2026 (Microsoft Edge 159)
+
+| Kejadian | Penyebab sebenarnya | Penanganan |
+|---|---|---|
+| `npm test -- --browser edge --config video=true` berhenti di file kedua dengan `Error: * is not a valid URL` | Error internal Cypress 16.2.1 saat membuka tab untuk file kedua di Edge 159. Sudah diuji: crash terjadi dengan maupun tanpa video, pada urutan 3→4 maupun 4→3, sedangkan Electron dengan file yang sama lulus 2/2, dan Edge dengan satu file per run lancar. Kode tes tidak ada di stack trace. **Bukan bug aplikasi dan bukan kesalahan tes.** | Setiap file dijalankan sebagai proses terpisah: `npx cypress run --browser edge --spec "<file>" --config video=true,trashAssetsBeforeRuns=false`. Pengaturan `trashAssetsBeforeRuns=false` menjaga video file sebelumnya supaya tidak terhapus. `cypress.config.js` tidak diubah. |
+| TC-LOGIN-N08 sempat **PASS palsu**, lalu FAIL dengan error lain saat dijalankan ulang ("`cy.type()` failed because it targeted a disabled element") | Race condition di kode tes. Di dalam perulangan 5 kali password salah, pengecekan "Invalid credentials" bisa lolos karena alert dari percobaan *sebelumnya* masih tampil. Tes lalu mengetik saat halaman sedang dimuat ulang. Request langsung ke server membuktikan pembatasan login tetap tidak ada. | Setiap percobaan sekarang dimulai dari halaman login yang baru dibuka dan dipastikan tanpa alert. Assertion hasil akhirnya tidak diubah. Setelah perbaikan: **FAIL konsisten 2 dari 2 run** (BUG-01). |
+| TC-UPDATE-N06 sempat **PASS** | Hasilnya bergantung pada data situs demo. Halaman edit memuat 50 karyawan pertama yang diurutkan berdasarkan nama belakang. Saat itu tepat 49 karyawan bernama belakang sebelum "IdBaru", jadi karyawan uji jatuh di posisi ke-50 dan ID gandanya tertangkap di browser. Request langsung ke server membuktikan ID ganda tetap diterima (2 pemilik). | Nama belakang karyawan uji diganti `ZzzIdBaru` supaya berada di urutan akhir. Ditambah prasyarat lewat API: karyawan itu tidak boleh termasuk 50 data yang dimuat halaman edit. Kalau situs demo berisi 50 karyawan atau kurang, tes berhenti di prasyarat dan dicatat **Blocked**, bukan PASS. Setelah perbaikan: **FAIL konsisten 2 dari 2 run** (BUG-02). |
 
 ---
 
@@ -291,6 +304,7 @@ Catatan:
 
 - Tes negatif **sengaja** ada yang merah. Merah = bug ditemukan (lihat bagian 5).
 - Kalau koneksi lambat, muatan halaman pertama tiap file bisa butuh beberapa menit (lihat OBS-04).
+- Dengan browser Edge, jalankan satu file per perintah, karena Cypress 16.2.1 crash saat berpindah file di Edge 159 (lihat bagian 7.2). Contoh: `npx cypress run --browser edge --spec "cypress/e2e/8-orangehrm-login-negative.cy.js" --config video=true`.
 - Data karyawan untuk tes dibuat lewat API di awal tes, lalu dihapus otomatis di akhir (`cy.buatKaryawanApi` dan `cy.hapusKaryawanByEmployeeId` di `cypress/support/commands.js`).
 
 ---

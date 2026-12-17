@@ -91,7 +91,7 @@ npx cypress run --browser edge --spec "cypress/e2e/9-orangehrm-create-negative.c
 
 ## 6. Tes merah dan bug yang sudah diketahui
 
-Hasil 16 Desember 2026: 33 tes, 28 PASS, 5 FAIL. Lima tes ini **memang diharapkan merah**:
+Hasil 17 Desember 2026 (Microsoft Edge 159, OrangeHRM OS 5.9.1): 33 tes, 28 PASS, 5 FAIL. Lima tes ini **memang diharapkan merah**:
 
 | Tes | Bug | Severity | Priority |
 |---|---|---|---|
@@ -101,7 +101,7 @@ Hasil 16 Desember 2026: 33 tes, 28 PASS, 5 FAIL. Lima tes ini **memang diharapka
 | TC-CREATE-N05 | BUG-04: nama berisi angka/simbol saja diterima | Low | P3 |
 | TC-READ-N02 | BUG-05: spasi di pencarian ID tidak dirapikan | Low | P3 |
 
-BUG-02 hanya muncul kalau situs demo berisi lebih dari 50 karyawan. Tepat setelah situs di-reset, TC-UPDATE-N06 bisa PASS.
+BUG-02 hanya muncul kalau situs demo berisi lebih dari 50 karyawan. Tepat setelah situs di-reset, TC-UPDATE-N06 berhenti di pesan `PRASYARAT: ...`. Catat sebagai Blocked, bukan PASS dan bukan bug.
 
 Kalau ada tes merah **di luar** daftar ini, atau salah satu tes di atas menjadi hijau:
 
