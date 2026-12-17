@@ -38,7 +38,7 @@ Melalui panduan ini, setiap anggota kelompok diharapkan mampu melakukan proses p
 | Nama Proyek | Pengujian Regresi Otomatis Fungsi Create, Read, Update, Delete (CRUD) pada Sistem Manajemen SDM Menggunakan Cypress |
 | Objek Pengujian | OrangeHRM Open Source Demo |
 | Kelompok | Kelompok 1 |
-| Kelompok Proyek | Kelompok 10 berdasarkan nomor proyek |
+| Kelompok Proyek | Kelompok 1, studi kasus nomor 10 |
 | Jenis Pengujian | Automated End-to-End Testing |
 | Framework Pengujian | Cypress |
 | Bahasa Pemrograman | JavaScript |
@@ -808,8 +808,19 @@ Metode ini berguna untuk menjalankan pengujian secara lebih praktis.
 **Menjalankan seluruh pengujian:**
 
 ```bash
-npx cypress run
+npm test
 ```
+
+Gunakan `npm test`, bukan `npx cypress run`. Tanpa `--spec`, `npx cypress run` menjalankan **semua** file di `cypress/e2e/`, termasuk contoh bawaan Cypress di folder `1-getting-started/` dan `2-advanced-examples/`. Contoh bawaan itu bukan hasil kelompok dan membuat run jauh lebih lama. `npm test` hanya menjalankan file tes kelompok (file 3–12), sesuai pola yang sudah disiapkan di `package.json`.
+
+Perintah lain yang tersedia:
+
+```bash
+npm run test:positif   # hanya tes positif (file 3–7)
+npm run test:negatif   # hanya tes negatif (file 8–12)
+```
+
+`npm test` akan berakhir dengan status gagal (exit code bukan 0) selama bug yang sudah diketahui masih ada di aplikasi. Hal itu wajar. Daftar tes yang memang diharapkan merah ada di `docs/laporan-hasil-pengujian.md`.
 
 **Menjalankan pengujian Login:**
 
@@ -846,16 +857,18 @@ Pengujian CLI dapat menggunakan browser yang ditentukan melalui konfigurasi atau
 Contoh:
 
 ```bash
-npx cypress run --browser edge
+npx cypress run --browser edge --spec "cypress/e2e/4-orangehrm-create.cy.js"
 ```
+
+Selalu sertakan `--spec` saat memakai `npx cypress run`, supaya contoh bawaan Cypress tidak ikut berjalan.
 
 Pastikan browser Edge sudah terinstal dan dikenali oleh Cypress.
 
 ## 10.3 Menjalankan Pengujian Berdasarkan Urutan CRUD
 
-Untuk pengujian yang melibatkan data karyawan, urutan pelaksanaan perlu diperhatikan.
+Setiap file tes bersifat **mandiri**. Tes yang membutuhkan data karyawan membuat karyawan ujinya sendiri, lalu menghapusnya kembali setelah selesai. Sebagian besar memakai API (`employeeIdUnik()` dan `cy.buatKaryawanApi()`, dibersihkan di `after()`), sedangkan tes Delete membuat karyawannya lewat form Add Employee di dalam tes itu sendiri. Karena itu, setiap file dapat dijalankan sendiri-sendiri dan dalam urutan apa pun.
 
-Urutan yang direkomendasikan:
+Urutan berikut hanya dipakai untuk **memudahkan penjelasan** alur CRUD, misalnya saat presentasi, dan **bukan syarat** agar tes berhasil:
 
 1. Login.
 2. Create Employee.
@@ -863,9 +876,7 @@ Urutan yang direkomendasikan:
 4. Update Employee.
 5. Delete Employee.
 
-Urutan tersebut membantu memastikan data yang dibutuhkan pada proses Read, Update, dan Delete telah tersedia terlebih dahulu.
-
-Perlu diperhatikan bahwa test case harus menggunakan Employee ID yang benar-benar tersedia. Data pada aplikasi demo dapat berubah atau terhapus karena digunakan bersama.
+Employee ID tidak perlu disesuaikan secara manual. Data pada aplikasi demo memang dapat berubah atau terhapus karena digunakan bersama dan rutin di-reset, tetapi tes tidak bergantung pada data yang sudah ada.
 
 ---
 
@@ -1313,21 +1324,25 @@ Solusi:
 
 ## 14.7 Test Case Gagal karena Data Tidak Ditemukan
 
+Setiap tes yang membutuhkan data karyawan membuat karyawan ujinya sendiri dan menghapusnya kembali setelah selesai, jadi Employee ID **tidak perlu** disesuaikan di test script.
+
 Penyebab:
 
-- Employee ID tidak sesuai.
-- Data karyawan belum dibuat.
-- Data karyawan telah dihapus.
-- Data demo telah berubah.
+- Request pembuatan data uji gagal atau terlalu lama karena koneksi lambat.
+- Situs demo sedang di-reset atau tidak stabil saat tes berjalan.
+- Data demo dipakai bersama, sehingga kondisinya bisa berubah sewaktu-waktu.
 
 Solusi:
 
-1. Buka OrangeHRM.
-2. Login menggunakan akun demo.
-3. Masuk ke modul PIM.
-4. Cari data karyawan berdasarkan Employee ID.
-5. Pastikan data tersedia.
-6. Sesuaikan Employee ID pada test script jika diperlukan.
+1. Jalankan ulang file tes yang gagal saja, misalnya:
+
+   ```bash
+   npx cypress run --browser edge --spec "cypress/e2e/5-orangehrm-read.cy.js"
+   ```
+
+2. Jika masih gagal, periksa koneksi internet.
+3. Buka https://opensource-demo.orangehrmlive.com/ di browser, lalu pastikan halaman login dan modul PIM dapat dibuka.
+4. Jika situs demo sedang bermasalah, tunggu beberapa saat, lalu jalankan ulang file tesnya.
 
 ## 14.8 Test Case Gagal karena Element Tidak Ditemukan
 

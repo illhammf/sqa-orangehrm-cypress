@@ -27,7 +27,7 @@ describe('OrangeHRM - Login Negative Testing', () => {
 
   // Aplikasi kadang melempar error JavaScript sendiri (mis. saat request
   // Dashboard masih berjalan ketika logout). Error itu dicatat sebagai
-  // observasi OBS-01 di laporan, dan diabaikan di tes tertentu supaya
+  // observasi OBS-02 di laporan, dan diabaikan di tes tertentu supaya
   // pengecekan utamanya tetap berjalan.
   function abaikanErrorJsAplikasi() {
     cy.on('uncaught:exception', (err) => {

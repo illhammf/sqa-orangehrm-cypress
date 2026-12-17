@@ -1,3 +1,4 @@
+import { employeeIdUnik } from '../support/utils';
 
 describe('OrangeHRM - Create Employee Testing', () => {
 
@@ -9,7 +10,7 @@ describe('OrangeHRM - Create Employee Testing', () => {
   };
 
   // Employee ID unik, maksimal 10 karakter
-  const employeeId = String(Date.now()).slice(-10);
+  const employeeId = employeeIdUnik();
 
   // Login sebelum pengujian dimulai
   beforeEach(() => {
@@ -29,6 +30,12 @@ describe('OrangeHRM - Create Employee Testing', () => {
     // Memastikan login berhasil
     cy.url().should('include', '/dashboard/index');
 
+  });
+
+  // Menghapus karyawan yang dibuat tes ini, supaya situs demo tetap bersih
+  after(() => {
+    cy.login();
+    cy.hapusKaryawanByEmployeeId([employeeId]);
   });
 
   it('TC-CREATE-001 - Berhasil menambahkan karyawan baru', () => {

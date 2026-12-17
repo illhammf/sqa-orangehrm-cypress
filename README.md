@@ -8,7 +8,7 @@ Proyek ini berfokus pada penerapan **Automation Testing menggunakan Cypress** te
 
 OrangeHRM merupakan aplikasi berbasis web yang digunakan untuk membantu pengelolaan sumber daya manusia dalam organisasi atau perusahaan. Salah satu fungsi pentingnya adalah pengelolaan informasi karyawan, mulai dari penambahan, pencarian, perubahan, hingga penghapusan data.
 
-Dalam proyek ini, kami melakukan pengujian terhadap lima skenario utama:
+Dalam proyek ini, kami melakukan pengujian terhadap lima area (Login dan CRUD), dengan skenario positif dan negatif:
 
 1. **Login Testing** – Menguji proses autentikasi pengguna.
 2. **Create Employee Testing** – Menguji proses penambahan data karyawan.
@@ -90,7 +90,7 @@ Aplikasi yang digunakan sebagai objek pengujian adalah OrangeHRM Open Source Dem
 | Pendekatan Pengujian | End-to-End Testing |
 | Framework | Cypress |
 | Bahasa Pemrograman | JavaScript |
-| Browser | Microsoft Edge |
+| Browser | Microsoft Edge untuk mode interaktif (Cypress Runner); Electron *headless* untuk hasil run 16 Desember 2026 |
 | Lingkungan Pengujian | OrangeHRM Open Source Demo |
 
 **URL aplikasi:**
@@ -116,7 +116,7 @@ Untuk menjaga fokus proyek, terdapat beberapa batasan:
 1. Pengujian hanya mencakup fungsi Login dan pengelolaan data karyawan pada modul PIM.
 2. Pengujian dilakukan melalui antarmuka aplikasi menggunakan browser.
 3. Pengujian menggunakan lingkungan OrangeHRM Open Source Demo.
-4. Pengujian berfokus pada skenario positif (*positive testing*), yaitu penggunaan data dan tindakan yang valid.
+4. Pengujian mencakup skenario positif (*positive testing*), yaitu data dan tindakan yang valid, serta skenario negatif dan kasus tepi (*negative testing*), yaitu input salah, data aneh, dan alur yang tidak biasa. Tes negatif yang gagal (merah) menandakan bug pada aplikasi, bukan kesalahan kode tes.
 5. Pengujian tidak mencakup seluruh modul OrangeHRM.
 6. Pengujian tidak melakukan pengukuran performa, load testing, maupun penetration testing.
 
@@ -589,7 +589,7 @@ Memastikan sistem dapat menambahkan dan menyimpan informasi karyawan baru.
 
 **Test Case:**
 
-`TC-CREATE-001 - Berhasil menambahkan data karyawan baru`
+`TC-CREATE-001 - Berhasil menambahkan karyawan baru`
 
 **Data Pengujian:**
 
@@ -597,62 +597,82 @@ Memastikan sistem dapat menambahkan dan menyimpan informasi karyawan baru.
 |---|---|
 | First Name | SQA |
 | Middle Name | Automation |
-| Last Name | Kelompok10 |
-| Employee ID | Dibuat secara unik |
+| Last Name | Kelompok1 |
+| Employee ID | Dibuat unik setiap kali tes berjalan dengan `employeeIdUnik()` (maksimal 10 karakter) |
 
 **Tahapan Pengujian:**
 
 1. Login ke OrangeHRM.
-2. Membuka modul PIM.
-3. Membuka halaman Add Employee.
-4. Mengisi First Name.
-5. Mengisi Middle Name.
-6. Mengisi Last Name.
-7. Mengisi Employee ID.
-8. Menekan tombol Save.
-9. Memastikan halaman Personal Details berhasil dibuka.
-10. Memverifikasi informasi karyawan yang telah disimpan.
+2. Membuka halaman Add Employee pada modul PIM.
+3. Mengisi First Name.
+4. Mengisi Middle Name.
+5. Mengisi Last Name.
+6. Mengisi Employee ID.
+7. Menekan tombol Save.
+8. Memastikan halaman Personal Details berhasil dibuka.
+9. Memverifikasi informasi karyawan yang telah disimpan.
+10. Setelah tes selesai, menghapus karyawan yang baru dibuat (`after()`).
 
 **Implementasi Utama:**
 
 ```javascript
+import { employeeIdUnik } from '../support/utils';
+
+// Employee ID unik, maksimal 10 karakter
+const employeeId = employeeIdUnik();
+
+// Menghapus karyawan yang dibuat tes ini, supaya situs demo tetap bersih
+after(() => {
+  cy.login();
+  cy.hapusKaryawanByEmployeeId([employeeId]);
+});
+
+// Di dalam TC-CREATE-001
 cy.get('input[name="firstName"]')
+  .should('be.visible')
+  .clear()
   .type(employee.firstName);
 
 cy.get('input[name="middleName"]')
+  .clear()
   .type(employee.middleName);
 
 cy.get('input[name="lastName"]')
+  .clear()
   .type(employee.lastName);
 
-cy.contains('label', 'Employee Id')
+cy.contains('label', /^Employee Id$/)
   .closest('.oxd-input-group')
   .find('input')
+  .should('be.visible')
   .clear()
   .type(employeeId);
 
 cy.get('button[type="submit"]')
+  .should('be.enabled')
   .click();
 
-cy.url()
+cy.location('pathname')
   .should('include', '/pim/viewPersonalDetails/');
 ```
 
 **Penjelasan Kode:**
 
-- Data karyawan disimpan dalam variabel atau objek JavaScript.
+- `employeeIdUnik()` membuat Employee ID baru setiap kali tes dijalankan, sehingga tidak bentrok dengan ID yang sudah ada di situs demo.
+- Data karyawan lainnya disimpan dalam objek JavaScript `employee`.
 - `cy.get()` digunakan untuk memilih input berdasarkan atribut HTML.
-- `cy.contains()` digunakan untuk menemukan label Employee Id.
+- `cy.contains()` dengan pola `/^Employee Id$/` menemukan label yang teksnya persis "Employee Id".
 - `closest()` mencari elemen induk berupa input group.
 - `find()` mencari kolom input di dalam kelompok tersebut.
 - `clear()` menghapus nilai sebelumnya.
 - `type()` memasukkan Employee ID.
-- `click()` menekan tombol Save.
-- `cy.url()` memverifikasi bahwa aplikasi berpindah ke halaman Personal Details.
+- `should('be.enabled')` memastikan tombol Save bisa ditekan, lalu `click()` menekannya.
+- `cy.location('pathname')` memverifikasi bahwa aplikasi berpindah ke halaman Personal Details.
+- `after()` berjalan sekali setelah semua tes di file ini selesai. Blok ini menghapus karyawan yang dibuat tes lewat `cy.hapusKaryawanByEmployeeId()`, tanpa menyentuh karyawan lain di situs demo.
 
 **Hasil yang Diharapkan:**
 
-Data karyawan berhasil ditambahkan dan informasi karyawan dapat ditampilkan pada halaman Personal Details.
+Data karyawan berhasil ditambahkan dan informasi karyawan dapat ditampilkan pada halaman Personal Details. Setelah tes selesai, karyawan tersebut dihapus kembali.
 
 ### 8.3 Read Employee Testing
 
@@ -669,16 +689,35 @@ Memastikan sistem dapat mencari dan menampilkan data karyawan berdasarkan Employ
 **Tahapan Pengujian:**
 
 1. Login ke OrangeHRM.
-2. Membuka halaman Employee List.
-3. Memastikan halaman Employee Information tersedia.
-4. Mengisi Employee ID pada kolom pencarian.
-5. Menekan tombol Search.
-6. Memastikan data karyawan ditemukan.
-7. Memverifikasi informasi nama karyawan pada tabel.
+2. Menyiapkan karyawan uji lewat API, dengan Employee ID dari `employeeIdUnik()`.
+3. Membuka halaman Employee List.
+4. Memastikan halaman Employee Information tersedia.
+5. Mengisi Employee ID pada kolom pencarian.
+6. Menekan tombol Search.
+7. Memastikan data karyawan ditemukan.
+8. Memverifikasi First Name, Middle Name, dan Last Name pada baris tabel yang sama.
+9. Setelah tes selesai, menghapus karyawan uji (`after()`).
 
 **Implementasi Utama:**
 
 ```javascript
+const employee = {
+  employeeId: employeeIdUnik(),
+  firstName: 'SQA',
+  middleName: 'Automation',
+  lastName: 'Kelompok1',
+};
+
+// Di dalam beforeEach, setelah login: menyiapkan data karyawan yang akan dicari
+cy.buatKaryawanApi(employee);
+
+after(() => {
+  // Menghapus data tes setelah selesai
+  cy.login();
+  cy.hapusKaryawanByEmployeeId([employee.employeeId]);
+});
+
+// Di dalam TC-READ-001
 cy.visit('/web/index.php/pim/viewEmployeeList');
 
 cy.contains('label', /^Employee Id$/)
@@ -688,23 +727,27 @@ cy.contains('label', /^Employee Id$/)
   .clear()
   .type(employee.employeeId);
 
-cy.get('button[type="submit"]')
-  .contains('Search')
+cy.contains('button', 'Search')
   .click();
 
-cy.contains('.oxd-table-cell', employee.employeeId)
+cy.contains('.oxd-table-cell', employee.employeeId, {
+  timeout: 15000
+})
   .should('be.visible');
 ```
 
 **Penjelasan Kode:**
 
+- `cy.buatKaryawanApi()` membuat karyawan uji lewat API sebelum tes, sehingga data yang dicari pasti ada.
 - `cy.visit()` membuka halaman Employee List.
 - `cy.contains()` mencari label Employee Id secara spesifik.
 - `closest()` dan `find()` digunakan untuk menemukan input yang benar.
 - `clear()` mengosongkan input pencarian.
 - `type()` memasukkan Employee ID yang ingin dicari.
-- `click()` menjalankan pencarian.
+- `cy.contains('button', 'Search')` mencari tombol berdasarkan teksnya, lalu `click()` menjalankan pencarian.
+- `{ timeout: 15000 }` memberi waktu hingga 15 detik, karena hasil pencarian bisa lambat muncul saat koneksi lambat.
 - `should('be.visible')` memastikan hasil pencarian benar-benar terlihat.
+- `after()` menghapus karyawan uji setelah tes selesai.
 
 Setelah data ditemukan, pengujian dilanjutkan dengan memverifikasi nama karyawan pada baris tabel yang sama.
 
@@ -714,11 +757,11 @@ Sistem berhasil menampilkan data karyawan sesuai dengan Employee ID yang dimasuk
 
 **Catatan Penting:**
 
-Employee ID pada pengujian READ harus sesuai dengan Employee ID yang benar-benar tersimpan pada aplikasi.
+Pengujian READ tidak bergantung pada pengujian CREATE maupun pada data yang sudah ada di situs demo. Sebelum tes berjalan, `beforeEach()` membuat karyawan baru lewat API dengan Employee ID dari `employeeIdUnik()`. Setelah tes selesai, `after()` menghapusnya kembali. Karena itu, Employee ID tidak perlu disesuaikan secara manual.
 
-Apabila Employee ID berubah ketika pengujian CREATE dijalankan, nilai yang digunakan dalam pengujian READ juga harus disesuaikan.
+Cara ini dipakai karena situs demo rutin di-reset dan dipakai bersama banyak orang. Employee ID yang ditulis tetap di dalam kode bisa hilang kapan saja dan membuat tes gagal, padahal fitur pencariannya berjalan normal (lihat bagian 12).
 
-Hal ini penting karena Cypress tidak otomatis menggunakan data dari test case sebelumnya.
+API hanya dipakai untuk menyiapkan dan membersihkan data. Fitur pencarian yang diuji tetap dijalankan lewat antarmuka (UI).
 
 ### 8.4 Update Employee Testing
 
@@ -741,47 +784,85 @@ Memastikan sistem dapat memperbarui informasi karyawan dan menyimpan perubahan t
 **Tahapan Pengujian:**
 
 1. Login ke OrangeHRM.
-2. Membuka halaman Employee List.
-3. Mencari karyawan berdasarkan Employee ID.
-4. Memilih data karyawan yang ditemukan.
-5. Membuka halaman Personal Details.
-6. Mengubah informasi Middle Name.
-7. Menekan tombol Save.
-8. Memastikan perubahan berhasil disimpan.
-9. Memverifikasi nilai terbaru pada halaman Personal Details.
+2. Menyiapkan karyawan uji lewat API, dengan Middle Name awal `Automation` dan Employee ID dari `employeeIdUnik()`.
+3. Membuka halaman Employee List.
+4. Mencari karyawan berdasarkan Employee ID.
+5. Memastikan karyawan ditemukan, lalu menekan tombol pertama pada barisnya untuk membuka halaman edit.
+6. Memastikan halaman Personal Details terbuka.
+7. Mengubah informasi Middle Name.
+8. Menekan tombol Save.
+9. Memastikan nilai terbaru tampil pada halaman Personal Details.
+10. Memuat ulang halaman (`cy.reload()`) dan memastikan nilai terbaru tetap ada, sebagai bukti data benar-benar tersimpan di server.
+11. Setelah tes selesai, menghapus karyawan uji (`after()`).
 
 **Implementasi Utama:**
 
 ```javascript
+// Membuka halaman Employee List
+cy.visit('/web/index.php/pim/viewEmployeeList');
+
+// Mencari karyawan berdasarkan Employee ID
+cy.contains('label', 'Employee Id')
+  .closest('.oxd-input-group')
+  .find('input')
+  .clear()
+  .type(employee.employeeId);
+
+cy.contains('button', 'Search').click();
+
+// Memastikan karyawan ditemukan
+cy.contains('.oxd-table-cell', employee.employeeId)
+  .should('be.visible');
+
+// Membuka halaman Edit Employee
+cy.contains('.oxd-table-row', employee.employeeId)
+  .within(() => {
+    cy.get('button').first().click();
+  });
+
+// Memastikan halaman Personal Details tampil
+cy.url().should('include', '/pim/viewPersonalDetails/');
+
+// Mengubah nama tengah
 cy.get('input[name="middleName"]')
-  .should('have.value', employee.oldMiddleName)
   .clear()
   .type(employee.newMiddleName);
 
-cy.get('button[type="submit"]')
+// Menyimpan perubahan
+cy.contains('button', 'Save')
+  .first()
   .click();
 
+// Memastikan perubahan berhasil tersimpan
+cy.get('input[name="middleName"]')
+  .should('have.value', employee.newMiddleName);
+
+// Refresh halaman untuk memastikan data tersimpan
+cy.reload();
+
+// Verifikasi data setelah halaman dimuat ulang
 cy.get('input[name="middleName"]')
   .should('have.value', employee.newMiddleName);
 ```
 
 **Penjelasan Kode:**
 
-- `should('have.value')` memeriksa nilai awal pada kolom input.
+- `cy.contains('.oxd-table-row', ...)` dan `within()` membatasi pencarian tombol hanya di baris karyawan yang dicari. `cy.get('button').first()` adalah tombol pertama pada baris itu, yang membuka halaman edit.
 - `clear()` menghapus nilai sebelumnya.
 - `type()` memasukkan informasi baru.
-- `click()` menyimpan perubahan.
-- Assertion terakhir memastikan nilai yang ditampilkan sudah sesuai dengan informasi terbaru.
+- `cy.contains('button', 'Save').first()` menekan tombol Save pertama, yaitu milik bagian Personal Details, karena halaman ini punya lebih dari satu tombol Save.
+- `should('have.value')` memastikan nilai yang ditampilkan sudah sesuai dengan informasi terbaru.
+- `cy.reload()` memuat ulang halaman. Kalau nilai baru masih ada setelah reload, berarti data benar-benar tersimpan di server, bukan hanya tampil di layar.
 
 **Hasil yang Diharapkan:**
 
-Informasi karyawan berhasil diperbarui dan nilai terbaru dapat ditampilkan pada halaman Personal Details.
+Informasi karyawan berhasil diperbarui, dan nilai terbaru tetap tampil pada halaman Personal Details setelah halaman dimuat ulang.
 
 **Catatan Penting:**
 
-Seperti pada pengujian READ, Employee ID yang digunakan harus mengarah ke data karyawan yang benar-benar tersedia.
+Seperti pada pengujian READ, tes ini membuat karyawan ujinya sendiri lewat API di `beforeEach()` dan menghapusnya di `after()`. Employee ID tidak perlu disesuaikan secara manual, dan tes tidak mengubah data karyawan lain di situs demo.
 
-Data awal dan data baru juga harus didefinisikan secara konsisten agar proses verifikasi tidak menghasilkan kesalahan.
+Nilai awal (`middleName`) dan nilai baru (`newMiddleName`) didefinisikan dalam objek `employee` yang sama, sehingga data yang dibuat dan data yang diverifikasi selalu konsisten.
 
 ### 8.5 Delete Employee Testing
 
@@ -930,15 +1011,30 @@ Hasil pengujian digunakan untuk mengetahui apakah setiap fungsi aplikasi telah b
 
 ### 10.1 Rekapitulasi Test Case
 
-Berikut merupakan daftar skenario pengujian yang dikembangkan:
+**Tanggal run:** 16 Desember 2026, dengan Cypress 16.2.1 dan browser Electron (*headless*).
 
-| No. | Test Case | Fungsi | Expected Result |
+Rincian setiap test case ada di [docs/laporan-hasil-pengujian.md](docs/laporan-hasil-pengujian.md), yang menjadi sumber utama status pengujian.
+
+| Area | Tes Positif | Tes Negatif | Total | PASS | FAIL |
+|---|---|---|---|---|---|
+| Login | 1 | 8 | 9 | 8 | 1 |
+| Create | 1 | 8 | 9 | 8 | 1 |
+| Read | 1 | 4 | 5 | 4 | 1 |
+| Update | 1 | 6 | 7 | 5 | 2 |
+| Delete | 1 | 2 | 3 | 3 | 0 |
+| **Total** | **5** | **28** | **33** | **28** | **5** |
+
+Kelima tes positif (TC-LOGIN-001, TC-CREATE-001, TC-READ-001, TC-UPDATE-001, dan TC-DELETE-001) berstatus PASS. Kelima tes yang FAIL semuanya tes negatif yang menemukan bug pada aplikasi:
+
+| Test Case | Bug | Severity | Priority |
 |---|---|---|---|
-| 1 | TC-LOGIN-001 | Login | Berhasil masuk ke Dashboard |
-| 2 | TC-CREATE-001 | Create | Data karyawan berhasil disimpan |
-| 3 | TC-READ-001 | Read | Data karyawan berhasil ditemukan |
-| 4 | TC-UPDATE-001 | Update | Informasi karyawan berhasil diperbarui |
-| 5 | TC-DELETE-001 | Delete | Data karyawan berhasil dihapus |
+| TC-LOGIN-N08 | BUG-01: tidak ada pembatasan percobaan login | High | P1 |
+| TC-UPDATE-N06 | BUG-02: Employee ID bisa ganda lewat halaman edit | High | P1 |
+| TC-UPDATE-N04 | BUG-03: tanggal lahir di masa depan diterima | Medium | P2 |
+| TC-CREATE-N05 | BUG-04: nama berisi angka/simbol saja diterima | Low | P3 |
+| TC-READ-N02 | BUG-05: spasi di pencarian ID tidak dirapikan | Low | P3 |
+
+Tes yang FAIL ini sengaja dibiarkan merah. Aplikasinya yang perlu diperbaiki, bukan tesnya. Karena itu `npm test` berakhir dengan exit code bukan 0 selama bug tersebut masih ada.
 
 ### 10.2 Interpretasi Status Pengujian
 
@@ -1027,11 +1123,13 @@ cy.get('input[name="middleName"]')
 
 Perintah tersebut memastikan kolom Middle Name memiliki nilai yang sesuai dengan perubahan yang diharapkan.
 
-### 11.5 Positive Testing
+### 11.5 Positive dan Negative Testing
 
-Pengujian utama menggunakan data valid dan tindakan yang sesuai dengan alur penggunaan normal aplikasi.
+**Positive testing** memakai data valid dan tindakan yang sesuai dengan alur penggunaan normal aplikasi. Tujuannya memastikan fungsi aplikasi berjalan ketika pengguna memasukkan informasi yang benar. Di proyek ini ada 5 tes positif, satu untuk setiap area (file 3–7).
 
-Tujuannya adalah memastikan fungsi aplikasi dapat berjalan ketika pengguna memasukkan informasi yang benar.
+**Negative testing** memakai input salah, data aneh, dan alur yang tidak biasa, misalnya kolom wajib dikosongkan, nama melebihi batas karakter, Employee ID ganda, tanggal lahir di masa depan, input XSS atau SQL Injection sederhana, dan akses halaman tanpa login. Tujuannya memastikan aplikasi menolak atau menangani kondisi tersebut dengan benar. Di proyek ini ada 28 tes negatif (file 8–12).
+
+Setiap tes negatif ditulis berdasarkan perilaku yang **seharusnya**. Jadi kalau aplikasi menerima sesuatu yang seharusnya ditolak, tesnya FAIL (merah), dan kegagalan itu dicatat sebagai bug beserta Severity dan Priority-nya. Hasil run 16 Desember 2026 menemukan 5 bug dengan cara ini (lihat bagian 10.1).
 
 ### 11.6 Regression Testing
 
@@ -1051,7 +1149,7 @@ Berikut beberapa kendala dan solusi yang diterapkan:
 |---|---|
 | Cypress tidak menemukan elemen halaman | Memeriksa struktur HTML dan menyesuaikan selector |
 | Terjadi timeout saat menunggu elemen | Memastikan halaman telah dimuat dan menggunakan timeout yang sesuai |
-| Employee ID tidak ditemukan | Memastikan ID sesuai dengan data yang benar-benar tersimpan |
+| Employee ID tidak ditemukan | Employee ID tidak lagi ditulis tetap di kode, karena situs demo rutin di-reset. Tes Read, Update, dan tes negatif CRUD (file 9–12) membuat karyawan ujinya sendiri lewat API dengan `employeeIdUnik()`, lalu menghapusnya di `after()` |
 | Dialog konfirmasi tidak ditemukan | Menggunakan pencarian berdasarkan teks dialog yang tampil |
 | Data sudah terhapus pada pengujian sebelumnya | Membuat data khusus untuk pengujian DELETE |
 | Nilai setelah UPDATE tidak sesuai | Memeriksa nilai awal, nilai baru, dan hasil penyimpanan |
@@ -1062,6 +1160,8 @@ Berikut beberapa kendala dan solusi yang diterapkan:
 Salah satu pembelajaran penting dalam proyek ini adalah bahwa keberhasilan menjalankan perintah Cypress belum tentu berarti seluruh proses pengujian telah benar.
 
 Contohnya, ketika proses pencarian menggunakan Employee ID yang tidak sesuai dengan data pada aplikasi, Cypress akan mengalami kegagalan pada assertion meskipun halaman Employee List berhasil dibuka.
+
+Hal ini pernah terjadi pada tes READ dan UPDATE yang awalnya memakai Employee ID tetap. Setelah situs demo di-reset, karyawan dengan ID itu hilang dan tes gagal, padahal fitur aplikasinya berjalan normal. Masalah ini diselesaikan dengan membuat data uji sendiri di tes tersebut (`employeeIdUnik()` dan `cy.buatKaryawanApi()`), lalu menghapusnya kembali di `after()`.
 
 Begitu juga ketika dialog konfirmasi memiliki struktur HTML yang berbeda dari selector yang digunakan, Cypress tidak akan menemukan elemen tersebut.
 
@@ -1111,7 +1211,7 @@ Berikut merupakan anggota kelompok yang terlibat:
 
 Berdasarkan seluruh tahapan pengerjaan, proyek ini menerapkan pengujian otomatis menggunakan Cypress terhadap aplikasi OrangeHRM.
 
-Pengujian difokuskan pada lima skenario utama, yaitu Login, Create, Read, Update, dan Delete.
+Pengujian difokuskan pada lima area (Login dan CRUD), yaitu Login, Create, Read, Update, dan Delete, dengan skenario positif dan negatif.
 
 Melalui penerapan Cypress, proses pengujian dapat dilakukan secara lebih terstruktur dengan memanfaatkan perintah otomatis, selector, assertion, dan Cypress Runner.
 
