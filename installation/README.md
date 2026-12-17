@@ -1136,9 +1136,12 @@ Jalankan:
 
 ```bash
 git pull origin main
+npm install
 ```
 
-Perintah tersebut digunakan untuk mengambil dan menggabungkan perubahan dari branch main.
+Perintah tersebut digunakan untuk mengambil dan menggabungkan perubahan dari branch main. `npm install` dijalankan ulang karena perubahan terbaru bisa mengubah `package.json` atau `package-lock.json`.
+
+Alur lengkapnya ada di [README utama: Update ke versi terbaru](../README.md#update-ke-versi-terbaru). Di sana dijelaskan cara mengecek apakah repo tertinggal (`git fetch` lalu `git status`), apa yang harus dilakukan kalau `git pull` menolak (misalnya muncul `Please commit your changes or stash them` atau `Need to specify how to reconcile divergent branches`), dan cara memastikan update berhasil. Langkah-langkahnya sengaja tidak disalin ke panduan ini supaya hanya ada satu versi.
 
 ## 13.2 Memeriksa Status Repository
 
@@ -1399,6 +1402,7 @@ Gunakan checklist berikut untuk memastikan seluruh persiapan telah dilakukan.
 
 - [ ] Repository GitHub berhasil dibuka.
 - [ ] Repository berhasil di-clone.
+- [ ] Kalau repository sudah lama di-clone: setelah `git fetch`, perintah `git status` menampilkan `Your branch is up to date with 'origin/main'`. Kalau tertinggal, ikuti [Update ke versi terbaru](../README.md#update-ke-versi-terbaru).
 - [ ] Folder proyek berhasil dibuka di VS Code.
 - [ ] File `package.json` tersedia.
 - [ ] File `package-lock.json` tersedia.

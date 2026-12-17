@@ -1,5 +1,223 @@
 # OrangeHRM - Software Quality Assurance Testing
 
+## Mulai Cepat
+
+Bagian ini untuk kamu yang baru pertama kali membuka repo ini. Ikuti langkahnya dari atas ke bawah. Penjelasan lengkapnya ada di bagian 1–15 (lihat [Daftar Isi](#daftar-isi)).
+
+**Yang perlu disiapkan:**
+
+- **Git**, untuk mengambil kode dari GitHub. Cek dengan `git --version`.
+- **Node.js versi 22, 24, atau 26 ke atas.** Cek dengan `node -v`. Versi 23 dan 25 tidak didukung oleh Cypress 16.2.1. Tim memakai Node.js 24.
+- **Microsoft Edge**, browser yang dipakai untuk hasil resmi.
+
+Semua perintah di bawah ditulis untuk **Windows PowerShell**. Ketik atau tempel **satu baris**, tekan Enter, tunggu sampai selesai, lalu lanjut ke baris berikutnya.
+
+**Pilih jalurmu:**
+
+| Kondisimu | Ikuti bagian |
+|---|---|
+| Belum punya repo ini di komputer | [Clone baru](#clone-baru) |
+| Sudah pernah clone | [Update ke versi terbaru](#update-ke-versi-terbaru) |
+
+### Clone baru
+
+```powershell
+git clone https://github.com/illhammf/sqa-orangehrm-cypress.git
+cd sqa-orangehrm-cypress
+npm install
+npx cypress verify
+npm run cy:open
+```
+
+| Perintah | Fungsinya |
+|---|---|
+| `git clone https://github.com/illhammf/sqa-orangehrm-cypress.git` | Menyalin seluruh repo dari GitHub ke folder baru bernama `sqa-orangehrm-cypress`. |
+| `cd sqa-orangehrm-cypress` | Masuk ke folder repo, karena semua perintah berikutnya harus dijalankan dari dalam folder ini. |
+| `npm install` | Mengunduh Cypress dan dependency lain sesuai versi yang tercatat di `package-lock.json`. |
+| `npx cypress verify` | Memastikan aplikasi Cypress sudah terpasang dan bisa berjalan. Hasil yang benar diakhiri `Verified Cypress!`. |
+| `npm run cy:open` | Membuka Cypress Runner, tempat memilih file tes dan menonton tesnya berjalan. |
+
+Di Cypress Runner, pilih **E2E Testing**, pilih **Edge**, klik **Start E2E Testing**, lalu klik file tes yang ingin dijalankan. Penjelasan lengkapnya ada di [bagian 7.6](#76-membuka-cypress-runner).
+
+Dua pesan saat `npm install` ini wajar:
+
+- `npm warn install-scripts ... cypress@16.2.1 (postinstall: ...)` hanya pemberitahuan dari npm. Sudah dicek di npm 11.19: skrip pemasang Cypress tetap berjalan, dan `npx cypress verify` memastikannya.
+- `... vulnerabilities` (saat dicek: 1 high dan 1 critical) berasal dari dependency di dalam Cypress (`cross-spawn` dan `ws`), bukan dari kode tes. Jangan jalankan `npm audit fix` sendiri, karena perintah itu mengubah `package-lock.json` sehingga versimu berbeda dengan anggota lain.
+
+### Menjalankan tes
+
+```powershell
+npm test
+npm run test:positif
+npm run test:negatif
+npx cypress run --browser edge --spec "cypress/e2e/3-orangehrm-login.cy.js"
+```
+
+| Perintah | Yang dijalankan |
+|---|---|
+| `npm test` | Semua tes kelompok: file 3–12, berisi 33 tes |
+| `npm run test:positif` | Tes positif saja: file 3–7 |
+| `npm run test:negatif` | Tes negatif saja: file 8–12 |
+| `npx cypress run --browser edge --spec "cypress/e2e/3-orangehrm-login.cy.js"` | Satu file saja di Microsoft Edge. Ganti nama filenya sesuai tes yang ingin dijalankan |
+
+- Tiga perintah `npm` memakai Electron, browser bawaan Cypress. Run lengkap butuh sekitar 12 menit atau lebih, tergantung koneksi.
+- Di Edge, jalankan **satu file per perintah**. Cypress 16.2.1 crash di Edge 159 (`Error: * is not a valid URL`) begitu berpindah ke file kedua (lihat [bagian 12](#12-kendala-dan-penyelesaian)).
+- Untuk merekam video, tambahkan `--config video=true` di akhir perintah. Videonya tersimpan di folder `cypress/videos/`.
+
+> [!IMPORTANT]
+> **Hasil normal: 33 tes, 28 PASS, 5 FAIL.** Lima tes yang merah memang menemukan bug di OrangeHRM. Itu bukan tanda instalasimu gagal. Karena itu juga `npm test` berakhir dengan exit code bukan 0. Kelima tes itu:
+>
+> - `TC-LOGIN-N08`: [BUG-01, tidak ada pembatasan percobaan login](docs/laporan-hasil-pengujian.md#bug-01--tidak-ada-pembatasan-percobaan-login-brute-force--high--p1)
+> - `TC-UPDATE-N06`: [BUG-02, Employee ID bisa ganda lewat halaman edit](docs/laporan-hasil-pengujian.md#bug-02--employee-id-bisa-ganda-lewat-halaman-edit--high--p1)
+> - `TC-UPDATE-N04`: [BUG-03, tanggal lahir di masa depan diterima](docs/laporan-hasil-pengujian.md#bug-03--tanggal-lahir-di-masa-depan-diterima--medium--p2)
+> - `TC-CREATE-N05`: [BUG-04, nama berisi angka/simbol saja diterima](docs/laporan-hasil-pengujian.md#bug-04--nama-karyawan-boleh-berisi-angkasimbol-saja--low--p3)
+> - `TC-READ-N02`: [BUG-05, spasi di pencarian Employee ID tidak dirapikan](docs/laporan-hasil-pengujian.md#bug-05--spasi-di-kolom-pencarian-employee-id-tidak-dirapikan--low--p3)
+>
+> Bukti foto setiap bug ada di [bagian 9.6](#96-daftar-bukti-foto-pengujian). Kalau ada tes merah **di luar** lima ini, jalankan ulang file itu dulu. Situs demo dipakai banyak orang dan kadang lambat, sehingga login bisa melewati batas waktu 10 detik.
+
+> [!NOTE]
+> Situs demo di-reset secara berkala. Tepat setelah reset, jumlah karyawannya bisa 50 atau kurang, padahal BUG-02 hanya muncul kalau ada lebih dari 50 karyawan. Dalam kondisi itu `TC-UPDATE-N06` berhenti dengan pesan yang diawali `PRASYARAT:`. Cypress tetap menampilkannya merah, tetapi tes ini dicatat **Blocked** (prasyaratnya tidak terpenuhi), bukan PASS dan bukan bug. Coba jalankan ulang file 11 beberapa saat kemudian, karena pengguna lain biasanya menambah karyawan lagi. Pada 17 Desember 2026, jumlahnya naik dari 38 menjadi 101 dalam sekitar 20 menit.
+
+### Update ke versi terbaru
+
+Ikuti bagian ini kalau kamu sudah pernah clone repo ini dan ingin mengambil perubahan terbaru dari GitHub. Semua perintah dijalankan dari dalam folder repo (misalnya setelah `cd sqa-orangehrm-cypress`).
+
+#### Langkah 1: Cek apakah repomu tertinggal
+
+```powershell
+git fetch
+git status
+```
+
+- `git fetch` mengambil kabar terbaru dari GitHub tanpa mengubah satu file pun di komputermu.
+- `git status` membandingkan repomu dengan GitHub dan menampilkan file yang sedang kamu ubah.
+
+| Yang muncul di `git status` | Artinya |
+|---|---|
+| `Your branch is behind 'origin/main' by 2 commits, and can be fast-forwarded.` | Repomu tertinggal (di contoh ini 2 commit). Lanjut ke langkah 2. |
+| `Your branch is up to date with 'origin/main'.` | Repomu sudah versi terbaru. Tidak perlu melakukan apa-apa. |
+| `fatal: not a git repository` | Folder ini bukan hasil `git clone`. Langsung ke [C. Clone baru di folder lain](#c-clone-baru-di-folder-lain). |
+
+#### Langkah 2: Ambil versi terbaru
+
+Kalau kamu tidak mengubah apa pun di folder ini:
+
+```powershell
+git pull origin main
+npm install
+```
+
+- `git pull origin main` mengunduh commit terbaru dari branch `main` di GitHub, lalu menggabungkannya ke folder kamu.
+- `npm install` diulang karena commit baru bisa mengubah `package.json` atau `package-lock.json`, misalnya saat versi Cypress dinaikkan. Kalau dilewati, kamu menjalankan tes dengan dependency lama yang berbeda dengan anggota lain. Kalau tidak ada yang berubah, perintah ini selesai dalam beberapa detik.
+
+Kalau kamu mengubah file yang **tidak** ikut berubah di GitHub, `git pull` tetap berhasil dan perubahanmu tetap ada. Kalau `git pull` berhenti dengan pesan, cari pesannya di tabel ini:
+
+| Pesan yang muncul | Artinya | Yang dilakukan |
+|---|---|---|
+| `Please commit your changes or stash them before you merge.` | Kamu mengubah file yang juga diubah di GitHub, jadi Git tidak mau menimpanya. `git pull` dibatalkan dan belum ada yang berubah. | [A. Simpan dulu perubahanmu](#a-simpan-dulu-perubahanmu) |
+| `fatal: Need to specify how to reconcile divergent branches.` | Kamu sudah punya commit sendiri, dan GitHub juga punya commit baru. | [B. Gabungkan dengan commit-mu](#b-gabungkan-dengan-commit-mu) |
+| `fatal: not a git repository` | Folder ini bukan hasil `git clone`, misalnya dulu kamu mengunduh ZIP dari GitHub. | [C. Clone baru di folder lain](#c-clone-baru-di-folder-lain) |
+| Kamu bingung, muncul pesan lain, atau file terasa berantakan | – | [C. Clone baru di folder lain](#c-clone-baru-di-folder-lain) |
+
+#### A. Simpan dulu perubahanmu
+
+Perubahanmu disimpan sementara, versi terbaru diambil, lalu perubahanmu dikembalikan:
+
+```powershell
+git stash push -u -m "perubahan lokal"
+git pull origin main
+git stash pop
+npm install
+```
+
+- `git stash push -u -m "perubahan lokal"` menyimpan sementara semua perubahanmu, termasuk file baru (`-u`), dengan label `perubahan lokal`, lalu mengembalikan folder ke keadaan commit terakhir.
+- `git pull origin main` mengambil versi terbaru dari GitHub. Sekarang tidak ada lagi yang menghalanginya.
+- `git stash pop` mengembalikan perubahanmu di atas versi terbaru, lalu menghapus simpanan sementaranya.
+- `npm install` menyamakan dependency, dengan alasan yang sama seperti di langkah 2.
+
+**Kalau `git stash pop` menampilkan `CONFLICT`**, berarti kamu dan GitHub mengubah baris yang sama. Perubahanmu tidak hilang, karena Git tetap menyimpannya di daftar stash (bisa dilihat dengan `git stash list`). Cara membereskannya:
+
+1. Jalankan `git status`. File yang bentrok tertulis di bawah `Unmerged paths` dengan keterangan `both modified`.
+2. Buka file itu di VS Code. Bagian yang bentrok diapit `<<<<<<< Updated upstream` (versi GitHub) dan `>>>>>>> Stashed changes` (versi kamu). Klik **Accept Current Change** untuk memakai versi GitHub, **Accept Incoming Change** untuk memakai versi kamu, atau **Accept Both Changes** untuk memakai keduanya. Lalu simpan filenya.
+3. Jalankan `git add <nama-file>` untuk menandai bahwa bentroknya sudah selesai.
+4. Setelah semua file beres dan isinya sudah kamu cek, jalankan `git stash drop` untuk menghapus simpanan sementara yang sudah tidak dipakai. Kalau ragu, jangan jalankan perintah ini dulu dan tanyakan ke koordinator.
+
+#### B. Gabungkan dengan commit-mu
+
+Pesan `divergent branches` muncul kalau kamu sudah membuat commit sendiri yang belum ada di GitHub, sementara GitHub juga punya commit baru:
+
+```powershell
+git pull --no-rebase origin main
+npm install
+```
+
+- `git pull --no-rebase origin main` mengambil commit terbaru dan menggabungkannya dengan commit-mu lewat satu *merge commit*, tanpa mengubah commit yang sudah ada.
+- `npm install` menyamakan dependency, dengan alasan yang sama seperti di langkah 2.
+
+Git bisa membuka editor untuk pesan *merge commit*. Pesan bawaannya (`Merge branch 'main' of ...`) boleh dipakai apa adanya. Kalau yang terbuka adalah Vim di terminal (ada tanda `~` di sisi kiri), ketik `:wq` lalu tekan Enter. Kalau yang terbuka Notepad atau VS Code, simpan lalu tutup jendelanya.
+
+Kalau muncul `CONFLICT`, berhenti dulu dan tanyakan ke koordinator, atau pakai bagian C. Commit-mu tidak hilang.
+
+#### C. Clone baru di folder lain
+
+Ini cara paling aman kalau folder lama bukan hasil `git clone` (misalnya hasil unduh ZIP), kalau kamu bingung, atau kalau file terasa berantakan. Folder lama tidak dihapus, jadi tetap menjadi cadangan.
+
+```powershell
+cd ..
+git clone https://github.com/illhammf/sqa-orangehrm-cypress.git sqa-orangehrm-cypress-baru
+cd sqa-orangehrm-cypress-baru
+npm install
+npx cypress verify
+```
+
+- `cd ..` keluar dari folder lama ke folder di atasnya.
+- `git clone ... sqa-orangehrm-cypress-baru` menyalin repo terbaru ke folder baru bernama `sqa-orangehrm-cypress-baru`, supaya tidak bertabrakan dengan folder lama.
+- `cd sqa-orangehrm-cypress-baru`, `npm install`, dan `npx cypress verify` fungsinya sama seperti di [Clone baru](#clone-baru).
+
+Kalau di folder lama ada file buatanmu yang masih diperlukan, salin manual ke folder baru. Hapus folder lama hanya setelah kamu yakin tidak ada yang tertinggal.
+
+Jangan memakai `git reset --hard` untuk "membereskan" folder. Perintah itu membuang semua perubahan yang belum di-commit, dan perubahan itu tidak bisa dikembalikan.
+
+#### Langkah 3: Pastikan berhasil
+
+```powershell
+git status
+git log -1 --oneline
+```
+
+- `git status` harus menampilkan `Your branch is up to date with 'origin/main'.`
+- `git log -1 --oneline` menampilkan commit terakhir di komputermu. Tujuh karakter di depannya (misalnya `1dd3d77`) harus sama dengan commit paling atas di [halaman commit GitHub](https://github.com/illhammf/sqa-orangehrm-cypress/commits/main).
+
+Kalau kamu memakai bagian B, `git status` menampilkan `Your branch is ahead of 'origin/main'` karena commit-mu belum di-push. Itu wajar. Pastikan saja commit paling atas di GitHub ikut muncul di daftar `git log --oneline -10`.
+
+---
+
+## Daftar Isi
+
+- [Mulai Cepat](#mulai-cepat)
+  - [Clone baru](#clone-baru)
+  - [Menjalankan tes](#menjalankan-tes)
+  - [Update ke versi terbaru](#update-ke-versi-terbaru)
+- [1. Deskripsi Proyek](#1-deskripsi-proyek)
+- [2. Latar Belakang dan Tujuan Pengujian](#2-latar-belakang-dan-tujuan-pengujian)
+- [3. Objek dan Ruang Lingkup Pengujian](#3-objek-dan-ruang-lingkup-pengujian)
+- [4. Teknologi dan Tools yang Digunakan](#4-teknologi-dan-tools-yang-digunakan)
+- [5. Arsitektur Pengujian](#5-arsitektur-pengujian)
+- [6. Struktur Direktori Proyek](#6-struktur-direktori-proyek)
+- [7. Persiapan dan Instalasi Lingkungan Pengujian](#7-persiapan-dan-instalasi-lingkungan-pengujian)
+- [8. Implementasi Skenario Pengujian](#8-implementasi-skenario-pengujian)
+- [9. Dokumentasi Screenshot Pengujian](#9-dokumentasi-screenshot-pengujian)
+  - [9.6 Daftar Bukti Foto Pengujian](#96-daftar-bukti-foto-pengujian)
+  - [9.7 Rekaman Video Pengujian](#97-rekaman-video-pengujian)
+- [10. Hasil dan Evaluasi Pengujian](#10-hasil-dan-evaluasi-pengujian)
+- [11. Konsep Software Quality Assurance yang Diterapkan](#11-konsep-software-quality-assurance-yang-diterapkan)
+- [12. Kendala dan Penyelesaian](#12-kendala-dan-penyelesaian)
+- [13. Tim Pengembang](#13-tim-pengembang)
+- [14. Kesimpulan](#14-kesimpulan)
+- [15. Referensi dan Dokumentasi](#15-referensi-dan-dokumentasi)
+
+---
+
 ## 1. Deskripsi Proyek
 
 Repository ini merupakan proyek pengujian perangkat lunak (*Software Testing*) yang dikembangkan untuk memenuhi tugas kelompok mata kuliah **Software Quality Assurance (SQA)**.
@@ -171,6 +389,8 @@ Pada proyek ini, JavaScript digunakan untuk:
 Node.js merupakan lingkungan runtime JavaScript yang digunakan untuk menjalankan kebutuhan proyek Cypress.
 
 Node.js juga menjadi dasar agar perintah NPM dan Npx dapat digunakan melalui terminal.
+
+**Versi yang didukung:** Node.js 22, 24, atau 26 ke atas. Angka ini diambil dari bagian `engines` di `node_modules/cypress/package.json` milik Cypress 16.2.1, yaitu `^22.0.0 || ^24.0.0 || >=26.0.0`. Artinya, versi 23 dan 25 tidak didukung. Tim memakai Node.js 24.
 
 ### 4.4 NPM (Node Package Manager)
 
@@ -377,7 +597,13 @@ sqa-orangehrm-cypress/
 │       ├── 02-create-employee.png
 │       ├── 03-read-employee.png
 │       ├── 04-update-employee.png
-│       └── 05-delete-employee.png
+│       ├── 05-delete-employee.png
+│       ├── 06-bug01-login-n08.png
+│       ├── 07-bug02-update-n06.png
+│       ├── 08-bug03-update-n04.png
+│       ├── 09-bug04-create-n05.png
+│       ├── 10-bug05-read-n02.png
+│       └── 11-read-n04-input-tidak-valid.png
 │   
 ├── cypress.config.js
 ├── package.json
@@ -413,6 +639,8 @@ sqa-orangehrm-cypress/
 
 Folder `node_modules/` akan terbentuk setelah proses instalasi dependency. Folder tersebut tidak perlu dimasukkan ke repository GitHub karena dapat dibuat kembali melalui `npm install`.
 
+Folder `cypress/screenshots/` dan `cypress/videos/` dibuat oleh Cypress saat tes dijalankan, dan juga tidak dimasukkan ke GitHub (diatur di `.gitignore`). Karena itu, bukti yang perlu dibagikan disalin ke `docs/screenshots/` (lihat [bagian 9.6](#96-daftar-bukti-foto-pengujian)).
+
 ---
 
 ## 7. Persiapan dan Instalasi Lingkungan Pengujian
@@ -433,6 +661,8 @@ npm -v
 ```
 
 Jika instalasi berhasil, terminal akan menampilkan versi Node.js dan NPM.
+
+Pastikan versi Node.js yang tampil diawali `v22`, `v24`, atau `v26` ke atas. Versi 23 dan 25 tidak didukung Cypress 16.2.1 (lihat [bagian 4.3](#43-nodejs)).
 
 ### 7.2 Instalasi Visual Studio Code
 
@@ -455,6 +685,8 @@ Masuk ke direktori proyek:
 ```bash
 cd sqa-orangehrm-cypress
 ```
+
+Sudah pernah clone sebelumnya? Tidak perlu clone ulang. Ikuti [Update ke versi terbaru](#update-ke-versi-terbaru) untuk mengambil perubahan terbaru.
 
 ### 7.4 Instalasi Dependency
 
@@ -496,15 +728,7 @@ Cypress kemudian akan membuka browser dan menjalankan skenario pengujian sesuai 
 
 ### 7.7 Menjalankan Seluruh Pengujian
 
-Untuk menjalankan seluruh file pengujian melalui terminal, gunakan:
-
-```bash
-npx cypress run
-```
-
-Perintah tersebut akan menjalankan seluruh file spec yang terdeteksi berdasarkan konfigurasi Cypress, termasuk contoh bawaan Cypress di folder `1-getting-started/` dan `2-advanced-examples/`.
-
-Untuk menjalankan tes OrangeHRM saja, gunakan perintah yang sudah disiapkan di `package.json`:
+Untuk menjalankan seluruh tes OrangeHRM melalui terminal, gunakan perintah yang sudah disiapkan di `package.json`:
 
 ```bash
 npm test               # semua tes OrangeHRM (positif + negatif, file 3–12)
@@ -518,7 +742,13 @@ Untuk menjalankan satu file pengujian tertentu:
 npx cypress run --spec "cypress/e2e/3-orangehrm-login.cy.js"
 ```
 
-Nama file dapat diganti sesuai skenario yang ingin dijalankan.
+Nama file dapat diganti sesuai skenario yang ingin dijalankan. Untuk menjalankannya di Microsoft Edge, tambahkan `--browser edge`, dan jalankan satu file per perintah (lihat [bagian 12](#12-kendala-dan-penyelesaian)):
+
+```bash
+npx cypress run --browser edge --spec "cypress/e2e/3-orangehrm-login.cy.js"
+```
+
+> **Catatan:** `npx cypress run` tanpa `--spec` akan menjalankan seluruh file spec yang terdeteksi berdasarkan konfigurasi Cypress, termasuk contoh bawaan Cypress di folder `1-getting-started/` dan `2-advanced-examples/`. Karena itu, untuk menjalankan semua tes kelompok gunakan `npm test`.
 
 ---
 
@@ -974,6 +1204,8 @@ docs/screenshots/
 
 Pastikan nama file screenshot sesuai dengan pemanggilan gambar di bawah ini.
 
+Daftar lengkap semua bukti foto ada di [bagian 9.6](#96-daftar-bukti-foto-pengujian), dan daftar rekaman video ada di [bagian 9.7](#97-rekaman-video-pengujian).
+
 ### 9.1 Login Testing
 
 **Bukti Pengujian Login**
@@ -1023,6 +1255,53 @@ Screenshot ini menunjukkan proses perubahan informasi karyawan dan verifikasi ba
 Keterangan:
 
 Screenshot ini menunjukkan proses konfirmasi penghapusan data karyawan dan hasil ketika data berhasil dihapus dari Employee List.
+
+### 9.6 Daftar Bukti Foto Pengujian
+
+Tabel berikut merangkum semua bukti foto pengujian beserta alamat filenya. Klik alamat file untuk membuka gambarnya.
+
+**Tabel Bukti Foto Pengujian**
+
+| No | Test Case | Yang Dibuktikan | Hasil | Alamat File |
+|---|---|---|---|---|
+| 1 | TC-LOGIN-001 | Login dengan akun Admin yang valid berhasil masuk ke Dashboard | PASS | [docs/screenshots/01-login.png](docs/screenshots/01-login.png) |
+| 2 | TC-CREATE-001 | Karyawan baru tersimpan dengan nama dan Employee ID yang benar | PASS | [docs/screenshots/02-create-employee.png](docs/screenshots/02-create-employee.png) |
+| 3 | TC-READ-001 | Karyawan ditemukan lewat pencarian Employee ID | PASS | [docs/screenshots/03-read-employee.png](docs/screenshots/03-read-employee.png) |
+| 4 | TC-UPDATE-001 | Middle Name berubah menjadi `AutomationUpdated` dan tersimpan | PASS | [docs/screenshots/04-update-employee.png](docs/screenshots/04-update-employee.png) |
+| 5 | TC-DELETE-001 | Setelah dihapus, Employee ID karyawan tidak ditemukan lagi (`No Records Found`) | PASS | [docs/screenshots/05-delete-employee.png](docs/screenshots/05-delete-employee.png) |
+| 6 | TC-READ-N04 | Employee ID tidak valid (`' OR '1'='1`) menampilkan `No Records Found` dan pesan `Invalid Parameter` | PASS | [docs/screenshots/11-read-n04-input-tidak-valid.png](docs/screenshots/11-read-n04-input-tidak-valid.png) |
+| 7 | TC-LOGIN-N08 | **BUG-01:** setelah 5x password salah, login ke-6 dengan password benar langsung masuk ke Dashboard | FAIL | [docs/screenshots/06-bug01-login-n08.png](docs/screenshots/06-bug01-login-n08.png) |
+| 8 | TC-UPDATE-N06 | **BUG-02:** Employee ID diganti menjadi ID milik karyawan lain dan tersimpan (`Successfully Updated`), lalu API menemukan 2 karyawan dengan ID yang sama | FAIL | [docs/screenshots/07-bug02-update-n06.png](docs/screenshots/07-bug02-update-n06.png) |
+| 9 | TC-UPDATE-N04 | **BUG-03:** tanggal lahir di masa depan (`2099-15-01`, format OrangeHRM tahun-tanggal-bulan) tetap tersimpan | FAIL | [docs/screenshots/08-bug03-update-n04.png](docs/screenshots/08-bug03-update-n04.png) |
+| 10 | TC-CREATE-N05 | **BUG-04:** karyawan bernama `12345` `@#$%^&*` tetap tersimpan | FAIL | [docs/screenshots/09-bug04-create-n05.png](docs/screenshots/09-bug04-create-n05.png) |
+| 11 | TC-READ-N02 | **BUG-05:** Employee ID dengan spasi di depan dan belakang ditolak server (`422`), sehingga karyawannya tidak ditemukan | FAIL | [docs/screenshots/10-bug05-read-n02.png](docs/screenshots/10-bug05-read-n02.png) |
+
+- Foto 1–5 diambil dari Cypress Runner pada run 10 November 2026. Foto 6–11 berasal dari run 17 Desember 2026 di Microsoft Edge 159.
+- Foto 7–11 adalah screenshot yang dibuat Cypress secara otomatis saat tes gagal. Foto 6 dibuat oleh tes itu sendiri dengan `cy.screenshot()`.
+- Foto 6–11 disalin dari folder `cypress/screenshots/`, karena folder itu tidak ikut ke GitHub.
+- Penjelasan setiap bug ada di [laporan bagian 5](docs/laporan-hasil-pengujian.md#5-daftar-bug-yang-ditemukan).
+
+### 9.7 Rekaman Video Pengujian
+
+Video dibuat oleh Cypress saat tes dijalankan dengan `--config video=true`, lalu disimpan di folder `cypress/videos/`. Folder itu tidak ikut ke GitHub karena ukuran videonya besar. Tautan video akan ditambahkan di kolom terakhir setelah videonya diunggah.
+
+**Tabel Rekaman Video Pengujian**
+
+| No | File Video di `cypress/videos/` | Area | Durasi | Lengkap? | Tautan Video |
+|---|---|---|---|---|---|
+| 1 | `3-orangehrm-login.cy.js.mp4` | Login (positif) | 0:17 | Ya | Menyusul |
+| 2 | `4-orangehrm-create.cy.js.mp4` | Create (positif) | 0:41 | Ya | Menyusul |
+| 3 | `5-orangehrm-read.cy.js.mp4` | Read (positif) | 0:23 | Ya | Menyusul |
+| 4 | `6-orangehrm-update.cy.js.mp4` | Update (positif) | 0:42 | Ya | Menyusul |
+| 5 | `7-orangehrm-delete.cy.js.mp4` | Delete (positif) | 1:14 | Ya | Menyusul |
+| 6 | `8-orangehrm-login-negative.cy.js.mp4` | Login (negatif) | 1:18 | Ya | Menyusul |
+| 7 | `9-orangehrm-create-negative.cy.js.mp4` | Create (negatif) | 2:30 | Ya | Menyusul |
+| 8 | `10-orangehrm-read-negative.cy.js.mp4` | Read (negatif) | 0:43 | Ya | Menyusul |
+| 9 | `11-orangehrm-update-negative.cy.js.mp4` | Update (negatif) | 1:06 | Ya | Menyusul |
+| 10 | `12-orangehrm-delete-negative.cy.js.mp4` | Delete (negatif) | 0:28 | **Belum.** Isi TC-DELETE-N01 tidak terekam, jadi perlu direkam ulang | Menyusul |
+
+- Semua video direkam pada 17 Desember 2026 dengan Microsoft Edge 159 (*headless*). Waktu rekam, cara memeriksa isi video, dan kendala perekamannya ada di [laporan bagian 7.3](docs/laporan-hasil-pengujian.md#73-rekaman-video-dan-run-tambahan-17-desember-2026-malam).
+- Video nomor 9 direkam sebelum `cy.tungguFormSiap()` ditambahkan, jadi di akhir TC-UPDATE-N04 masih terlihat spinner. Bukti tanggal `2099-15-01` ada di foto nomor 9 pada [bagian 9.6](#96-daftar-bukti-foto-pengujian).
 
 ---
 
