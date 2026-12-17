@@ -6,9 +6,9 @@ Dokumen ini mencatat **alur kerja pengujian**, **status setiap test case**, dan 
 |---|---|
 | Aplikasi yang diuji | OrangeHRM OS 5.9.1 (situs demo publik `opensource-demo.orangehrmlive.com`; versi dicek dari footer halaman login pada 17 Desember 2026) |
 | Modul | Login dan PIM (Create, Read, Update, Delete data karyawan) |
-| Tools | Cypress 16.2.1, browser Microsoft Edge 159 (headless) dengan rekaman video, Node.js 24 |
+| Tools | Cypress 16.2.1, browser Microsoft Edge 159 (headless) dengan rekaman video (daftar video di bagian 7.3), Node.js 24 |
 | Tanggal eksekusi | 17 Desember 2026 (run sebelumnya: 16 Desember 2026 dengan Electron, lihat bagian 7.1) |
-| Sumber hasil | Setiap file dijalankan sebagai proses Cypress terpisah di Edge, karena Cypress crash saat berpindah file dalam satu proses (lihat bagian 7.2). File 3–7, 9, 10, dan 12: run pukul 09.39–09.52 WIB. File 8: dijalankan ulang pukul 20.14–20.22 WIB setelah perbaikan kode tes, dua kali dengan hasil yang sama. File 4, 6, 9, dan 11: dijalankan ulang pukul 21.05–21.16 WIB setelah penambahan `cy.tungguFormSiap()` (lihat bagian 7.2); file 9 dua kali dengan hasil yang sama. |
+| Sumber hasil | Setiap file dijalankan sebagai proses Cypress terpisah di Edge, karena Cypress crash saat berpindah file dalam satu proses (lihat bagian 7.2). File 3–7, 9, 10, dan 12: run pukul 09.39–09.52 WIB. File 8: dijalankan ulang pukul 20.14–20.22 WIB setelah perbaikan kode tes, dua kali dengan hasil yang sama. File 4, 6, 9, dan 11: dijalankan ulang pukul 21.05–21.16 WIB setelah penambahan `cy.tungguFormSiap()` (lihat bagian 7.2); file 9 dua kali dengan hasil yang sama. Run tambahan pukul 21.21–23.11 WIB hanya untuk memeriksa dan merekam ulang video; hasilnya dicatat sebagai riwayat di bagian 7.3 dan tidak mengubah hasil resmi. |
 | Kelompok | Kelompok 1 – Software Quality Assurance (CR001) |
 
 ---
@@ -28,6 +28,8 @@ Dokumen ini mencatat **alur kerja pengujian**, **status setiap test case**, dan 
 - **Ditemukan 5 bug:** 2 High, 1 Medium, dan 2 Low. Kelemahan terbesarnya ada di **keamanan login** (tidak ada pembatasan percobaan login) dan **keutuhan data** (Employee ID bisa ganda, tanggal lahir di masa depan diterima).
 - Semua tes sudah **Executed** pada run 17 Desember 2026. Di run ini, dua tes (TC-LOGIN-N08 dan TC-UPDATE-N06) sempat **PASS palsu** karena kelemahan kode tesnya, bukan karena bug-nya hilang. Keduanya sudah diperbaiki dan sekarang konsisten FAIL karena bug (lihat bagian 7.2).
 - Pada run 16 Desember 2026, satu tes (TC-UPDATE-N03) sempat **Blocked** karena koneksi internet turun ke ±3,5 KB/s, lalu dijalankan ulang setelah koneksi membaik.
+- Pada run tambahan pukul 22.43 (untuk rekaman video), TC-UPDATE-N06 **Blocked** karena situs demo baru di-reset sehingga prasyaratnya (lebih dari 50 karyawan) tidak terpenuhi. Ini dicatat sebagai riwayat. Hasil resmi tetap 33 tes: 28 PASS, 5 FAIL (lihat bagian 7.3).
+- Rekaman video: 9 dari 10 file punya video yang lengkap, semuanya dari Edge. Video lengkap untuk file 12 belum ada, karena rekaman ulangnya gagal login saat server situs demo sedang lambat (lihat bagian 7.3).
 
 ---
 
@@ -283,6 +285,32 @@ Pelajaran terpenting dari proses ini: **setiap tes merah harus dianalisis dulu s
 | TC-UPDATE-N06 sempat **PASS** | Hasilnya bergantung pada data situs demo. Halaman edit memuat 50 karyawan pertama yang diurutkan berdasarkan nama belakang. Saat itu tepat 49 karyawan bernama belakang sebelum "IdBaru", jadi karyawan uji jatuh di posisi ke-50 dan ID gandanya tertangkap di browser. Request langsung ke server membuktikan ID ganda tetap diterima (2 pemilik). | Nama belakang karyawan uji diganti `ZzzIdBaru` supaya berada di urutan akhir. Ditambah prasyarat lewat API: karyawan itu tidak boleh termasuk 50 data yang dimuat halaman edit. Kalau situs demo berisi 50 karyawan atau kurang, tes berhenti di prasyarat dan dicatat **Blocked**, bukan PASS. Setelah perbaikan: **FAIL konsisten 2 dari 2 run** (BUG-02). |
 | TC-CREATE-N07 FAIL saat file 9 dijalankan di Cypress Runner (`cypress open`, Edge, 20.56 WIB): "`cy.type()` failed because this element ... is being covered by another element: `<div class="oxd-form-loader">`" | Masalah sinkronisasi kode tes. `beforeEach` hanya menunggu Employee Id terisi otomatis, padahal overlay loader form (`.oxd-form-loader`) masih menutupi input First Name lebih dari 10 detik (`defaultCommandTimeout`) karena koneksi lambat. Setelah loader hilang, form bisa dipakai normal. **Bukan bug aplikasi.** | Ditambahkan custom command `cy.tungguFormSiap()`: menunggu data form terisi lebih dulu (supaya pengecekan tidak lolos sebelum loader sempat muncul), lalu menunggu semua `.oxd-form-loader` hilang, dengan batas 60 detik. Tanpa `{force: true}` dan tanpa `cy.wait(angka)`. Dipakai di `beforeEach` file 9, di `bukaPersonalDetails()` dan setelah `cy.reload()` pada TC-UPDATE-N04 (file 11), serta sebelum verifikasi data dan di akhir tes file 4 dan 6. Assertion hasil tidak diubah. Run ulang di Edge (21.05–21.16 WIB): file 4 dan 6 PASS; file 9 hanya N05 yang FAIL pada 2 dari 2 run (N07 PASS); file 11 hanya N04 dan N06 yang FAIL. Screenshot kegagalan TC-UPDATE-N04 kini memperlihatkan tanggal lahir `2099-15-01` yang tersimpan, bukan spinner. |
 
+### 7.3 Rekaman Video dan Run Tambahan (17 Desember 2026, malam)
+
+Video tidak hanya dicek bisa diputar, tetapi juga isinya. Caranya: (1) frame terakhir harus memperlihatkan perintah terakhir spec; (2) setiap jeda gambar diam dibandingkan frame sebelum dan sesudahnya, dan kalau perintahnya sama berarti halaman memang sedang dimuat (wajar), tetapi kalau sesudahnya banyak langkah sudah selesai berarti ada bagian yang hilang; (3) lembar kontak (satu frame tiap beberapa detik) dipakai untuk memastikan setiap tes terlihat. Pemeriksaan jeda saja tidak cukup, karena bagian yang hilang kadang tidak tercatat sebagai jeda.
+
+| Kejadian | Penyebab | Penanganan |
+|---|---|---|
+| Banyak video terpotong atau bolong di tengah: gambar berhenti di satu langkah lalu melompat, dan sebagian tes tidak terekam. Terjadi pada video Edge pagi (file 9, 10, 12), video Edge pukul 21.05–21.28 (file 4, 6, 9, 11), dan video Electron pukul 22.05–22.10 (file 4, 6, 9). | **Dugaan, belum terbukti:** komputer terlalu sibuk saat merekam. Komputer hanya punya 4 inti logis; sesaat setelah run Electron, Discord sendiri memakai ±22% dari seluruh CPU, ditambah Chrome, VS Code, dan Cypress Runner yang terbuka. Menurut kode Cypress (`video_capture.js`), frame dibuang saat ffmpeg belum siap menerima, sehingga video diam lalu melompat. Electron juga terpotong, jadi masalahnya bukan khas Edge. Log debug Cypress tidak keluar di lingkungan ini, jadi jumlah frame yang dibuang tidak bisa dipastikan. Bagian yang hilang juga sering jatuh pada tes pertama setelah `cy.session` dibuat. | Aplikasi berat ditutup, lalu file direkam ulang di Edge satu per satu, maksimal 2 percobaan per file. Hasil: file 6 dan 4 lengkap pada percobaan pertama (22.29 dan 22.31); file 9 dan 10 lengkap pada percobaan kedua (22.36 dan 22.40), karena percobaan pertama kehilangan TC-CREATE-N07 dan isi TC-READ-N01. Hasil tes pada rekaman ulang file 4, 6, 9, dan 10 (baik di Edge maupun Electron) sama dengan hasil resmi. Video yang terpotong dihapus setelah penggantinya terbukti lengkap. Tidak ada video final yang berasal dari Electron. |
+| Situs demo di-reset sebelum pukul 22.42: sekitar pukul 21.30 masih ada 172 karyawan, pukul 22.44 tinggal 38. | Reset rutin situs demo, bukan akibat tes. | Run file 11 pukul 22.43 dicatat sebagai riwayat (lihat baris berikut). Videonya tidak dipakai. |
+| Run file 11 pukul 22.43: TC-UPDATE-N06 berhenti di pesan `PRASYARAT: pemilik ID tidak termasuk 50 karyawan yang dimuat halaman edit` (halaman edit memuat 45 karyawan). TC-UPDATE-N04 tetap FAIL (`2099-15-01` tersimpan, BUG-03). | Prasyarat BUG-02 (lebih dari 50 karyawan) tidak terpenuhi setelah reset. Angka 45 = 38 karyawan situs demo + 7 karyawan uji milik file 11 yang saat itu belum dihapus (6 dari `beforeEach`, 1 dari TC-UPDATE-N06; semuanya baru dihapus di `after()`). Angkanya cocok dengan hitungan API pukul 22.44 setelah pembersihan (38), tetapi tidak bisa dipastikan mutlak karena pengguna lain bisa mengubah data di sela waktu itu. Pukul 23.05 jumlahnya sudah 101. | TC-UPDATE-N06 pada run ini berstatus **Blocked**, bukan PASS dan bukan bug. Hasil resmi tetap dari run 21.14 (saat itu ada 172 karyawan dan BUG-02 muncul): 33 tes, 28 PASS, 5 FAIL. |
+| Rekaman ulang file 12 pukul 23.06 dan 23.10 gagal: `cy.login()` di `beforeEach` dan `after()` berhenti dengan `expected .../auth/login to include /dashboard/index`; 0 tes berjalan. | Server situs demo sedang lambat. Diukur dengan curl pukul 23.07–23.08: login Admin tetap berhasil (302 ke Dashboard), tetapi jawabannya butuh 9,3–11,8 detik, melebihi batas 10 detik (`defaultCommandTimeout`) di `cy.login()`. **Bukan bug aplikasi.** | Kode tes tidak diubah. Tidak ada data yang tertinggal, karena login gagal sebelum karyawan uji dibuat. Hasil resmi file 12 tetap dari run 09.52 (2 PASS). Video lengkap file 12 belum ada. |
+
+**Daftar video final** (`cypress/videos/`, semua direkam dengan Microsoft Edge 159 headless):
+
+| File spec | Selesai direkam | Durasi | Lengkap? | Catatan |
+|---|---|---|---|---|
+| `3-orangehrm-login` | 09.40 | 0:17 | Ya | Berakhir tepat di assertion terakhir (judul Dashboard). |
+| `4-orangehrm-create` | 22.31 | 0:41 | Ya | Rekaman ulang. |
+| `5-orangehrm-read` | 09.41 | 0:23 | Ya | |
+| `6-orangehrm-update` | 22.29 | 0:42 | Ya | Rekaman ulang. |
+| `7-orangehrm-delete` | 09.44 | 1:14 | Ya | Jeda di awal karena halaman login lama dimuat. |
+| `8-orangehrm-login-negative` | 20.22 | 1:18 | Ya | Dari run setelah perbaikan TC-LOGIN-N08. |
+| `9-orangehrm-create-negative` | 22.36 | 2:30 | Ya | Rekaman ulang, percobaan kedua. |
+| `10-orangehrm-read-negative` | 22.40 | 0:43 | Ya | Rekaman ulang, percobaan kedua. |
+| `11-orangehrm-update-negative` | 20.23 | 1:06 | Ya | Direkam **sebelum** `cy.tungguFormSiap()` ditambahkan, jadi di akhir TC-UPDATE-N04 masih terlihat spinner. Bukti tanggal `2099-15-01` ada di screenshot run 21.14. TC-UPDATE-N06 di video ini memperlihatkan BUG-02 (2 pemilik Employee ID yang sama). |
+| `12-orangehrm-delete-negative` | 09.52 | 0:28 | **Tidak** | Isi TC-DELETE-N01 tidak terekam. Rekaman ulang pukul 23.06 dan 23.10 gagal karena server lambat (lihat tabel di atas). |
+
 ---
 
 ## 8. Cara Menjalankan
@@ -307,6 +335,7 @@ Catatan:
 - Kalau koneksi lambat, muatan halaman pertama tiap file bisa butuh beberapa menit (lihat OBS-04).
 - Dengan browser Edge, jalankan satu file per perintah, karena Cypress 16.2.1 crash saat berpindah file di Edge 159 (lihat bagian 7.2). Contoh: `npx cypress run --browser edge --spec "cypress/e2e/8-orangehrm-login-negative.cy.js" --config video=true`.
 - Data karyawan untuk tes dibuat lewat API di awal tes, lalu dihapus otomatis di akhir (`cy.buatKaryawanApi` dan `cy.hapusKaryawanByEmployeeId` di `cypress/support/commands.js`).
+- Saat merekam video, tutup aplikasi berat (misalnya Discord, Chrome, dan Cypress Runner), lalu periksa isi video, bukan hanya apakah video bisa diputar (lihat bagian 7.3).
 
 ---
 
