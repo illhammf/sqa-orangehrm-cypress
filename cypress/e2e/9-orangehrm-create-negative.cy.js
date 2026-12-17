@@ -46,6 +46,10 @@ describe('OrangeHRM - Create Employee Negative Testing', () => {
     // Tunggu Employee Id terisi otomatis oleh aplikasi,
     // supaya isian kita tidak tertimpa.
     cy.inputEmployeeId().should('not.have.value', '');
+
+    // Employee Id bisa terisi lebih dulu sementara form masih tertutup loader.
+    // Tunggu loader hilang supaya cy.type() tidak mengenai overlay (lihat laporan §7.2).
+    cy.tungguFormSiap();
   });
 
   after(() => {

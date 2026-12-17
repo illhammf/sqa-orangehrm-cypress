@@ -841,6 +841,9 @@ cy.get('input[name="middleName"]')
 // Refresh halaman untuk memastikan data tersimpan
 cy.reload();
 
+// Tunggu data karyawan termuat dan loader form hilang
+cy.tungguFormSiap();
+
 // Verifikasi data setelah halaman dimuat ulang
 cy.get('input[name="middleName"]')
   .should('have.value', employee.newMiddleName);
@@ -854,6 +857,7 @@ cy.get('input[name="middleName"]')
 - `cy.contains('button', 'Save').first()` menekan tombol Save pertama, yaitu milik bagian Personal Details, karena halaman ini punya lebih dari satu tombol Save.
 - `should('have.value')` memastikan nilai yang ditampilkan sudah sesuai dengan informasi terbaru.
 - `cy.reload()` memuat ulang halaman. Kalau nilai baru masih ada setelah reload, berarti data benar-benar tersimpan di server, bukan hanya tampil di layar.
+- `cy.tungguFormSiap()` adalah custom command di `cypress/support/commands.js`. Command ini menunggu data form terisi, lalu menunggu overlay loader `.oxd-form-loader` hilang (maksimal 60 detik). Tanpa langkah ini, pengecekan bisa berjalan saat form masih tertutup loader ketika koneksi lambat.
 
 **Hasil yang Diharapkan:**
 

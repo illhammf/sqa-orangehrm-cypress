@@ -102,6 +102,9 @@ describe('OrangeHRM - Create Employee Testing', () => {
     // STEP 6 - Verifikasi data karyawan
     // =====================================
 
+    // Tunggu data karyawan termuat dan loader form hilang
+    cy.tungguFormSiap();
+
     cy.get('input[name="firstName"]')
       .should('have.value', employee.firstName);
 
@@ -125,6 +128,10 @@ describe('OrangeHRM - Create Employee Testing', () => {
     cy.log(`Employee Name: ${employee.firstName} ${employee.middleName} ${employee.lastName}`);
 
     cy.log(`Employee ID: ${employeeId}`);
+
+    // Pastikan tidak ada loader yang masih tampil saat tes selesai,
+    // supaya screenshot dan video akhir memperlihatkan data dengan jelas
+    cy.tungguFormSiap();
 
   });
 

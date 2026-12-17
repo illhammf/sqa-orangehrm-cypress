@@ -20,6 +20,8 @@ describe('OrangeHRM - Update Employee Negative Testing', () => {
     cy.contains('h6', 'Personal Details').should('be.visible');
     // Tunggu data karyawan selesai dimuat ke form
     cy.get('input[name="firstName"]').should('have.value', karyawan.firstName);
+    // Lalu tunggu semua loader hilang supaya input tidak tertutup overlay
+    cy.tungguFormSiap();
   }
 
   // Tombol Save milik form Personal Details (form pertama di halaman)
@@ -109,6 +111,9 @@ describe('OrangeHRM - Update Employee Negative Testing', () => {
     // Orang belum lahir tidak mungkin jadi karyawan -> tanggal 2099 tidak boleh tersimpan.
     cy.reload();
     cy.get('input[name="firstName"]').should('have.value', karyawan.firstName);
+    // Tunggu form selesai dimuat, supaya tanggal yang dicek (dan yang terekam
+    // di screenshot) adalah nilai yang benar-benar tersimpan
+    cy.tungguFormSiap();
     inputTanggalLahir().should('not.have.value', '').invoke('val').then((nilai) => {
       expect(nilai, 'Date of Birth yang tersimpan').not.to.include('2099');
     });

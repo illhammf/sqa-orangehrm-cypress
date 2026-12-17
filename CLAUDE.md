@@ -78,7 +78,7 @@ npx cypress run --browser edge --spec "cypress/e2e/9-orangehrm-create-negative.c
 - Fitur yang sedang diuji tetap dijalankan lewat UI. API hanya untuk menyiapkan, memverifikasi, dan membersihkan data.
 
 **Custom command yang tersedia**
-`cy.login()`, `cy.buatKaryawanApi(data)`, `cy.hapusKaryawanByEmployeeId([id])`, `cy.inputEmployeeId()`, `cy.pesanErrorField(label)`. Pakai ini sebelum membuat yang baru. Untuk menguji fitur login, isi form-nya langsung dan jangan memakai `cy.login()`, karena sesinya disimpan oleh `cy.session`.
+`cy.login()`, `cy.buatKaryawanApi(data)`, `cy.hapusKaryawanByEmployeeId([id])`, `cy.inputEmployeeId()`, `cy.pesanErrorField(label)`, `cy.tungguFormSiap()`. Pakai ini sebelum membuat yang baru. `cy.tungguFormSiap()` menunggu data form terisi lalu `.oxd-form-loader` hilang (maksimal 60 detik). Panggil sebelum mengetik di form atau memeriksa nilainya, terutama setelah `cy.visit()` atau `cy.reload()`. Untuk menguji fitur login, isi form-nya langsung dan jangan memakai `cy.login()`, karena sesinya disimpan oleh `cy.session`.
 
 **Selector dan menunggu**
 - Input Employee Id tidak punya atribut `name`. Pakai `cy.inputEmployeeId()`.

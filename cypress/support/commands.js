@@ -58,3 +58,19 @@ Cypress.Commands.add('inputEmployeeId', () => {
 Cypress.Commands.add('pesanErrorField', (label) => {
   return cy.contains('label', label).closest('.oxd-input-group').find('.oxd-input-field-error-message');
 });
+
+// Menunggu form OrangeHRM siap dipakai, dalam dua langkah:
+// 1) Data form sudah terisi: minimal satu input teks (.oxd-input) di dalam form
+//    sudah berisi nilai, misalnya Employee Id yang terisi otomatis di Add Employee
+//    atau nama karyawan di Personal Details. Langkah ini mencegah pengecekan loader
+//    lolos terlalu cepat, sebelum halaman sempat memuat data dan memunculkan loader.
+// 2) Semua overlay loader (.oxd-form-loader) sudah hilang. Selama loader tampil,
+//    input di bawahnya tertutup sehingga cy.type() gagal.
+// Batas waktu 60 detik karena koneksi ke situs demo sering lambat.
+Cypress.Commands.add('tungguFormSiap', () => {
+  cy.get('form .oxd-input', { timeout: 60000 }).should(($input) => {
+    const adaNilai = [...$input].some((el) => el.value.trim() !== '');
+    expect(adaNilai, 'data form sudah terisi').to.equal(true);
+  });
+  cy.get('.oxd-form-loader', { timeout: 60000 }).should('not.exist');
+});

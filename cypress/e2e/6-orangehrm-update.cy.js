@@ -86,6 +86,9 @@ describe('OrangeHRM - Update Employee Testing', () => {
     // Refresh halaman untuk memastikan data tersimpan
     cy.reload();
 
+    // Tunggu data karyawan termuat dan loader form hilang
+    cy.tungguFormSiap();
+
     // Verifikasi data setelah halaman dimuat ulang
     cy.get('input[name="middleName"]')
       .should('have.value', employee.newMiddleName);
@@ -94,6 +97,10 @@ describe('OrangeHRM - Update Employee Testing', () => {
     cy.log('UPDATE EMPLOYEE BERHASIL');
     cy.log(`Employee ID: ${employee.employeeId}`);
     cy.log(`Middle Name: ${employee.newMiddleName}`);
+
+    // Pastikan tidak ada loader yang masih tampil saat tes selesai,
+    // supaya screenshot dan video akhir memperlihatkan data dengan jelas
+    cy.tungguFormSiap();
 
   });
 
