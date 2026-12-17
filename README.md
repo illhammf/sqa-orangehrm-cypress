@@ -1171,6 +1171,7 @@ Berikut beberapa kendala dan solusi yang diterapkan:
 | Data sudah terhapus pada pengujian sebelumnya | Membuat data khusus untuk pengujian DELETE |
 | Nilai setelah UPDATE tidak sesuai | Memeriksa nilai awal, nilai baru, dan hasil penyimpanan |
 | Test case bergantung pada data test case lain | Menentukan data pengujian secara konsisten dan mengurangi ketergantungan antar-test |
+| Cypress crash dengan `Error: * is not a valid URL` saat menjalankan beberapa file sekaligus di Microsoft Edge 159 (run 17 Desember 2026) | Ini error internal Cypress 16.2.1 saat berpindah ke file kedua, bukan bug aplikasi dan bukan kesalahan tes. Di Edge, setiap file dijalankan dengan perintah terpisah. Rincian percobaan dan penanganannya ada di [laporan bagian 7.2](docs/laporan-hasil-pengujian.md#72-run-17-desember-2026-microsoft-edge-159) |
 
 ### 12.1 Pembelajaran dari Proses Debugging
 

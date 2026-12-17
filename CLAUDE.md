@@ -59,6 +59,7 @@ npx cypress run --browser edge --spec "cypress/e2e/9-orangehrm-create-negative.c
 ```
 
 - Jangan pakai `npx cypress run` tanpa `--spec`, karena contoh bawaan Cypress ikut berjalan.
+- Di Edge, jalankan **satu file per perintah**. Cypress 16.2.1 crash di Edge 159 (`Error: * is not a valid URL`) begitu berpindah ke file kedua, jadi `npm test -- --browser edge` tidak bisa selesai. `npm test` tanpa `--browser` memakai Electron dan tidak terdampak. Kalau perlu video semua file di Edge, jalankan per file dengan `--config video=true,trashAssetsBeforeRuns=false` supaya video file sebelumnya tidak terhapus. Rinciannya ada di laporan bagian 7.2.
 - Run lengkap butuh sekitar 12 menit atau lebih, karena koneksi sering lambat. Jalankan file yang berubah dulu. Run lengkap hanya kalau diminta atau kalau `support/` maupun konfigurasi berubah.
 - `npm test` berakhir dengan exit code bukan 0 selama bug yang diketahui masih ada. Itu wajar.
 - Pola di `package.json` hanya mencakup file 3-12. Kalau menambah file 13 dan seterusnya, perbarui juga skripnya.
